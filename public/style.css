@@ -11,10 +11,17 @@ h2 { font-size: 36px; line-height: 1.1; margin-bottom: 20px; }
 p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 26px; text-decoration: none; }
-nav { display: flex; gap: 24px; }
-nav a { padding: 10px 0; font-weight: 500; text-decoration: none; }
+/* header: sits on the yellow and stays with you */
+.top { position: sticky; top: 0; z-index: 5; background: var(--sun); border-bottom: 2px solid var(--ink); }
+.top .wrap { display: flex; align-items: center; gap: 12px; min-height: 72px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 28px; text-decoration: none; }
+nav { position: static; display: flex; gap: 4px; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+nav a { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-weight: 600; text-decoration: none; border-radius: 99px; transition: background-color 160ms ease; }
+nav a[data-here] { background: var(--paper); }
+nav b { min-width: 22px; padding: 0 7px; font-size: 13px; line-height: 22px; text-align: center; color: var(--sun); background: var(--ink); border-radius: 99px; }
+.top .button { flex: none; white-space: nowrap; }
+.menu { display: none; flex: none; width: 44px; height: 44px; padding: 0; background: none; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer; }
+.menu i { display: block; width: 18px; height: 2.5px; margin: 5px auto; background: var(--ink); }
 
 .hero { background: var(--sun); }
 .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; align-items: start; padding-top: 56px; padding-bottom: 72px; }
@@ -35,7 +42,7 @@ input:not([type=radio]) { display: block; width: 100%; min-width: 0; min-height:
 .hint { font-size: 14px; margin: 14px 0 0; }
 
 /* The slip: a paper bill with a torn lower edge. */
-.slip { --tooth: 12px; background: var(--paper); padding: 28px 28px 44px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; scroll-margin: 16px; }
+.slip { --tooth: 12px; background: var(--paper); padding: 28px 28px 44px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; scroll-margin: 90px; }
 .tag { margin: 0 0 16px; font-weight: 600; font-size: 14px; color: var(--mute); }
 .tag.ai { width: fit-content; padding: 5px 12px; color: var(--paper); background: var(--ink); border-radius: 99px; }
 .ask { margin: 0 0 20px; font: 800 34px/1.05 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
@@ -67,10 +74,15 @@ textarea { width: 100%; margin-top: 8px; padding: 14px; font: 14px/1.5 Figtree, 
 #back { display: flex; align-items: end; gap: 14px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 #back label { flex: 1; min-width: 0; }
 
-.block { padding-top: 72px; scroll-margin-top: 0; }
+.block { padding-top: 72px; scroll-margin-top: 40px; }
 .block p, .block ol { max-width: 42rem; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; }
 .head p { margin: 0 0 20px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.talk { list-style: none; margin: 28px 0 0 !important; padding: 0 !important; max-width: none !important; }
+.talk li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 130px; gap: 32px; align-items: center; margin: 0 !important; padding: 18px 0 !important; border-top: 1px solid var(--line); }
+.talk q { justify-self: start; padding: 14px 18px; font-weight: 600; background: var(--sun); border-radius: 20px 20px 20px 4px; quotes: none; }
+.talk p { margin: 0; }
+.talk code { justify-self: end; font-size: 14px; color: var(--mute); }
 .how { display: none; margin-top: 22px; }
 #connected:has([value=chatgpt]:checked) [data-app=chatgpt], #connected:has([value=claude]:checked) [data-app=claude], #connected:has([value=gemini]:checked) [data-app=gemini], #connected:has([value=other]:checked) [data-app=other] { display: block; }
 #connected ol { padding-left: 24px; margin: 0; } #connected li { margin-bottom: 14px; padding-left: 6px; }
@@ -94,7 +106,7 @@ td:last-child { white-space: nowrap; }
 .warn { padding: 18px 20px; background: #fdecea; border-radius: 10px; }
 footer.wrap { margin-top: 88px; padding-bottom: 40px; font-size: 14px; color: var(--mute); }
 
-@media (hover: hover) and (pointer: fine) { nav a:hover { text-decoration: underline; } .case:hover b { text-decoration: underline; } }
+@media (hover: hover) and (pointer: fine) { nav a:hover { background: #ffffff8c; } nav a[data-here]:hover { background: var(--paper); } .case:hover b { text-decoration: underline; } }
 @media (max-width: 900px) {
   .wrap { padding-left: 20px; padding-right: 20px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 36px; padding-bottom: 48px; }
@@ -104,11 +116,21 @@ footer.wrap { margin-top: 88px; padding-bottom: 40px; font-size: 14px; color: va
   .case em { grid-column: 1 / -1; margin-top: 10px; }
   .case strong { grid-column: 2; grid-row: 1 / 3; }
 }
+@media (max-width: 820px) {
+  .top .wrap { min-height: 64px; }
+  .menu { display: block; }
+  .top .button { min-height: 44px; padding: 9px 16px; font-size: 15px; }
+  .top .button span { display: none; }
+  nav { display: none; }
+  nav:popover-open { display: grid; position: fixed; inset: 74px 20px auto; width: auto; padding: 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 18px; }
+  nav a { padding: 14px 16px; font-size: 19px; }
+  nav a[data-here] { background: var(--sun); }
+  .talk li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 20px 0 !important; }
+  .talk code { justify-self: start; }
+}
+@media (max-width: 360px) { .two { grid-template-columns: minmax(0, 1fr); } .brand { font-size: 22px; gap: 7px; } .brand img { width: 28px; } }
 @media (max-width: 480px) {
-  nav { gap: 14px; font-size: 14px; }
-  .brand { font-size: 20px; gap: 6px; } .brand img { width: 24px; height: 24px; }
   .slip { padding: 22px 18px 38px; }
   .actions > * { flex: 1 1 100%; }
 }
-@media (max-width: 360px) { nav a:nth-child(2) { display: none; } .two { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .button { transition: none; } }

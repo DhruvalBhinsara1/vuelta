@@ -52,6 +52,7 @@ function progress(a) {
 function store() {
   try { localStorage.setItem('cases', JSON.stringify(cases)); } catch {}
   el('none').hidden = cases.length > 0;
+  el('badge').hidden = !cases.length; el('badge').textContent = cases.length;
   el('total').hidden = !cases.length;
   const sum = (what) => cases.reduce((n, c) => n + assess(c)[what], 0);
   el('total').textContent = [sum('owed') || !sum('got') ? `${rupees(sum('owed'))} to get back` : '', sum('got') ? `${rupees(sum('got'))} recovered` : ''].filter(Boolean).join(', ');
@@ -208,6 +209,12 @@ function start() {
   open(c);
   history.replaceState(null, '', location.pathname);
 }
+// The menu closes after a choice, and the header marks the section on screen.
+el('menu').onclick = (e) => { if (e.target.closest('a') && el('menu').matches(':popover-open')) el('menu').hidePopover(); };
+const links = new Map([...document.querySelectorAll('.top [href^="#"]')].map((a) => [a.hash.slice(1), a]));
+const seen = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) links.get(target.id).toggleAttribute('data-here', isIntersecting); }, { rootMargin: '-45% 0px -50%' });
+for (const id of links.keys()) seen.observe(el(id));
+
 el('showExample').onclick = () => { example = true; open({ kind: 'upi_person', amount: 800, date: addDays(today, -12) }); };
 store();
 start();

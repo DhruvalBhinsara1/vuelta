@@ -9,10 +9,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/style.css">
 
-<header class="top wrap">
-  <a class="brand" href="/"><img src="/icon.svg" width="32" height="32" alt="">Vuelta</a>
-  <nav aria-label="Main"><span class="down" id="down" role="status" hidden>Reconnecting</span><a href="#cases">My cases</a><a href="#rule">The rule</a><a href="#ai">Use with AI</a></nav>
-</header>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/icon.svg" width="36" height="36" alt="">Vuelta</a>
+  <span class="down" id="down" role="status" hidden>Reconnecting</span>
+  <nav id="menu" popover aria-label="Main">
+    <a href="#cases">My cases <b id="badge" hidden></b></a>
+    <a href="#tools">What it can do</a>
+    <a href="#rule">The rule</a>
+  </nav>
+  <a class="button" href="#ai">Connect <span>your</span> AI</a>
+  <button type="button" class="menu" popovertarget="menu" aria-label="Menu"><i></i><i></i></button>
+</div></header>
 
 <main>
 <div class="hero"><div class="wrap grid">
@@ -60,11 +67,17 @@
   <p class="hint" id="none">No saved cases. Fill in your payment and press “Track this case”, or tell your AI app.</p>
 </section>
 
-<section class="wrap block" id="rule">
-  <h2>The rule</h2>
-  <div class="scroll"><table><thead><tr><th>What failed</th><th>Must be returned within</th><th>After that</th></tr></thead><tbody id="table"></tbody></table></div>
-  <p>Set by the <a id="rbi" target="_blank" rel="noopener">RBI circular of 20 September 2019</a>. The bank should pay the fine without being asked. Vuelta helps you check that it did.</p>
-  <p class="warn"><b>Sent to the wrong person, or cheated?</b> This rule does not cover it. For fraud, call <a href="tel:1930">1930</a> straight away and tell your bank.</p>
+<section class="wrap block" id="tools">
+  <h2>What it can do</h2>
+  <p>Talk normally. Your AI app picks the right tool, and this page changes.</p>
+  <ol class="talk">
+    <li><q>₹800 UPI to a friend failed 12 days ago.</q><p>Opens a case and shows what the bank owes you: ₹1,900.</p><code translate="no">add_case</code></li>
+    <li><q>How much am I owed in total?</q><p>Adds up every case and tells you the next step for each.</p><code translate="no">my_cases</code></li>
+    <li><q>I complained to the bank today.</q><p>Moves the case forward and counts the bank’s 30 days. Also for “the money came back” and “I got the fine”.</p><code translate="no">update_case</code></li>
+    <li><q>Write the letter to my bank.</q><p>Writes it with your amounts, dates and the RBI rule. After 30 days it writes to the RBI Ombudsman.</p><code translate="no">write_letter</code></li>
+    <li><q>Delete the ATM case.</q><p>Removes it from this page and from the server.</p><code translate="no">delete_case</code></li>
+  </ol>
+  <p class="hint">It never moves money, never sends a letter by itself, and cannot see your bank account.</p>
 </section>
 
 <section class="wrap block" id="ai">
@@ -114,6 +127,13 @@
     <p class="warn"><b>The address works like a password.</b> Anyone who has it can see and change your cases. Do not share it or show it on a screen.</p>
     <p><button type="button" class="plain" id="disconnect">Disconnect and delete from the server</button></p>
   </div>
+</section>
+
+<section class="wrap block" id="rule">
+  <h2>The rule</h2>
+  <div class="scroll"><table><thead><tr><th>What failed</th><th>Must be returned within</th><th>After that</th></tr></thead><tbody id="table"></tbody></table></div>
+  <p>Set by the <a id="rbi" target="_blank" rel="noopener">RBI circular of 20 September 2019</a>. The bank should pay the fine without being asked. Vuelta helps you check that it did.</p>
+  <p class="warn"><b>Sent to the wrong person, or cheated?</b> This rule does not cover it. For fraud, call <a href="tel:1930">1930</a> straight away and tell your bank.</p>
 </section>
 </main>
 
