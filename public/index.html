@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vuelta: failed UPI payment? Get your money back, with the fine</title>
+<meta name="description" content="Money debited but payment failed? Work out what your bank owes under the RBI ₹100 a day rule, email the bank, and take it to the RBI Ombudsman. Free, no login.">
+<meta name="theme-color" content="#FFC400">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/icon.svg" width="32" height="32" alt="">Vuelta</a>
+  <nav aria-label="Main"><a href="#cases">My cases</a><a href="#rule">The rule</a><a href="#ai">Use with AI</a></nav>
+</header>
+
+<main>
+<div class="hero"><div class="wrap grid">
+  <div>
+    <h1>Payment failed? Get it back, with the fine.</h1>
+    <p class="sub">When a failed payment is returned late, RBI rules say the bank owes you ₹100 for every late day.</p>
+    <form id="form" novalidate>
+      <fieldset><legend>How did you pay?</legend><div class="chips" id="kinds"></div></fieldset>
+      <div class="two">
+        <label>Amount debited (₹)<input name="amount" type="number" inputmode="decimal" min="1" step="any" required></label>
+        <label>Date of payment<input name="date" type="date" required></label>
+        <label>Your bank <span>optional</span><input name="bank" maxlength="80" autocomplete="off"></label>
+        <label>UTR or reference <span>optional</span><input name="ref" maxlength="80" autocomplete="off"></label>
+      </div>
+      <p class="hint">Never type a PIN, OTP or card number here. What you type here is not sent to us.</p>
+    </form>
+  </div>
+
+  <section class="slip" id="slip" aria-live="polite" aria-label="What you are owed">
+    <p class="tag" id="tag">Example</p>
+    <p class="problem" id="problem" hidden></p>
+    <div id="sum">
+      <p class="who" id="who">Your bank owes you</p>
+      <p class="owed" id="owed"></p>
+      <dl id="lines"></dl>
+      <ol class="path" id="path"><li>Return due</li><li>Tell the bank</li><li>Bank’s 30 days</li><li>RBI</li></ol>
+      <p class="next" id="next"></p>
+      <div class="actions" id="actions"></div>
+      <details id="letterBox"><summary>Read the letter</summary><textarea id="letter" readonly rows="14" aria-label="Letter"></textarea></details>
+      <form id="back"><label>Money came back on<input type="date" name="returned"></label><button class="plain">Update</button></form>
+    </div>
+  </section>
+</div></div>
+
+<section class="wrap block" id="cases">
+  <h2>My cases</h2>
+  <ul id="list"></ul>
+  <p class="hint" id="none">No saved cases. Fill in your payment and press “Track this case”. Cases stay in this browser only.</p>
+</section>
+
+<section class="wrap block" id="rule">
+  <h2>The rule</h2>
+  <div class="scroll"><table><thead><tr><th>What failed</th><th>Must be returned within</th><th>After that</th></tr></thead><tbody id="table"></tbody></table></div>
+  <p>Set by the <a id="rbi" target="_blank" rel="noopener">RBI circular of 20 September 2019</a>. The bank should pay the fine without being asked. Vuelta helps you check that it did.</p>
+  <p class="warn"><b>Sent to the wrong person, or cheated?</b> This rule does not cover it. For fraud, call <a href="tel:1930">1930</a> straight away and tell your bank.</p>
+</section>
+
+<section class="wrap block" id="ai">
+  <h2>Use it by talking</h2>
+  <p>Vuelta is also an MCP server, so an AI app can use it. Add this address in ChatGPT or Claude, with no login:</p>
+  <p class="address"><code id="mcp"></code><button type="button" class="plain" id="copyMcp">Copy</button></p>
+  <p>Then say: <q>₹800 UPI to a friend failed on 12 December and never came back. Write to my bank.</q></p>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Built by Dhruval Bhinsara. An independent helper, not a bank, RBI or legal service. The bank and RBI decide each case.</p>
+</footer>
+<script type="module" src="/app.js"></script>
+</html>

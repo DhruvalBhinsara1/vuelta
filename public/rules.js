@@ -1,0 +1,106 @@
+// The RBI rule, the maths and the letters. The website and the MCP server both use this file.
+// Source: RBI circular DPSS.CO.PD No.629/02.01.014/2019-20, 20 Sep 2019 (T = calendar day of the payment).
+export const RBI = 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0';
+export const OMBUDSMAN = 'https://cms.rbi.org.in';
+const CIRCULAR = 'DPSS.CO.PD No.629/02.01.014/2019-20 dated 20 September 2019';
+const FINE = 100;
+const START = '2019-10-15'; // the rule applies from here
+
+export const KINDS = {
+  upi_person: { label: 'UPI to a person', days: 1, what: 'The money left my account but did not reach the other person.' },
+  upi_shop: { label: 'UPI to a shop', days: 5, what: 'The money left my account but the shop did not get a confirmation.' },
+  imps: { label: 'IMPS transfer', days: 1, what: 'The money left my account but was not credited to the other account.' },
+  atm: { label: 'ATM gave no cash', days: 5, what: 'My account was debited but the ATM did not give the cash.' },
+  card_shop: { label: 'Card machine at a shop', days: 5, what: 'My account was debited but the shop did not get a confirmation.' },
+};
+
+export const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+export const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+const between = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+export const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
+export const nice = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '') && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+
+export function problemWith({ kind, amount, date, complained, returned }, today = todayIST()) {
+  if (!Object.hasOwn(KINDS, kind ?? '')) return 'Choose how you paid.';
+  if (!(Number(amount) > 0 && Number(amount) <= 1e7)) return 'Enter the amount that was debited.';
+  if (!isDate(date)) return 'Enter the date of the payment.';
+  if (date > today) return 'The payment date is in the future.';
+  if (date < START) return 'This rule covers payments from 15 October 2019.';
+  for (const [d, name] of [[complained, 'complaint'], [returned, 'return']])
+    if (d && (!isDate(d) || d < date || d > today)) return `Check the ${name} date.`;
+  return null;
+}
+
+// Where the case stands today and what is owed.
+export function assess(c, today = todayIST()) {
+  const { days } = KINDS[c.kind];
+  const amount = Number(c.amount);
+  const due = addDays(c.date, days);
+  const late = Math.max(0, between(due, c.returned || today));
+  const fine = late * FINE;
+  const askRbiAfter = c.complained ? addDays(c.complained, 30) : null;
+  const stage = c.returned ? (late ? 'check_fine' : 'closed')
+    : !late ? 'wait'
+    : !c.complained ? 'complain'
+    : today <= askRbiAfter ? 'bank_has_it' : 'ombudsman';
+  const next = {
+    wait: `The bank has until ${nice(due)} to return it. Do nothing yet.`,
+    complain: 'It is late. Write to your bank today and keep the complaint number.',
+    bank_has_it: `Your bank has until ${nice(askRbiAfter ?? today)} to reply. After that, go to the RBI Ombudsman.`,
+    ombudsman: '30 days have passed. File a free complaint with the RBI Ombudsman.',
+    check_fine: `It came back ${late} ${late === 1 ? 'day' : 'days'} late. Check your statement for a separate credit of ${rupees(fine)}. If it is missing, write to your bank.`,
+    closed: 'It came back in time, so no fine is due.',
+  }[stage];
+  return { due, late, fine, owed: c.returned ? fine : amount + fine, stage, next, askRbiAfter };
+}
+
+const facts = (c, a) => `Payment: ${rupees(c.amount)}, ${KINDS[c.kind].label}, on ${nice(c.date)}
+Transaction reference: ${c.ref || '[UTR OR REFERENCE NUMBER]'}
+Had to be returned by: ${nice(a.due)}${c.returned ? `\nReturned on: ${nice(c.returned)}` : ''}
+Delay: ${a.late} ${a.late === 1 ? 'day' : 'days'}`;
+
+export function bankLetter(c, today = todayIST()) {
+  const a = assess(c, today);
+  const asks = c.returned ? [`Pay the compensation of ${rupees(a.fine)} for ${a.late} days of delay.`]
+    : [`Return ${rupees(c.amount)}.`, `Pay compensation of ₹${FINE} for each day of delay, ${rupees(a.fine)} as of today.`];
+  return {
+    subject: `Failed payment of ${rupees(c.amount)} on ${nice(c.date)}: ${c.returned ? 'compensation due' : 'refund and compensation'}`,
+    body: `To the Grievance Officer, ${c.bank || '[YOUR BANK]'}
+
+${KINDS[c.kind].what}
+
+${facts(c, a)}
+
+RBI circular ${CIRCULAR} sets this time limit and compensation of ₹${FINE} per day of delay, to be paid without waiting for a claim.
+
+Please:
+${[...asks, 'Give me a complaint number and a written reply.'].map((x, i) => `${i + 1}. ${x}`).join('\n')}
+
+If this is not settled within 30 days I will complain to the RBI Ombudsman.
+
+[YOUR NAME]
+[REGISTERED MOBILE NUMBER]`,
+  };
+}
+
+export function ombudsmanText(c, today = todayIST()) {
+  const a = assess(c, today);
+  return `Complaint against: ${c.bank || '[YOUR BANK]'}
+
+${KINDS[c.kind].what}
+
+${facts(c, a)}
+
+I complained to the bank on ${c.complained ? nice(c.complained) : '[DATE]'}. Complaint number: [NUMBER]. It has not been settled in 30 days.
+
+The bank has not followed RBI circular ${CIRCULAR}.
+
+Relief sought: ${c.returned ? '' : `return of ${rupees(c.amount)} and `}compensation of ₹${FINE} per day of delay, ${rupees(a.fine)} as of today.`;
+}
+
+export const mailLink = ({ subject, body }) => `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+export const calendarLink = (date, title, details) => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+  action: 'TEMPLATE', text: title, details, dates: `${date.replaceAll('-', '')}/${addDays(date, 1).replaceAll('-', '')}` });
+// The case travels after the #, which browsers never send to a server.
+export const caseLink = (site, c) => `${site}/#${new URLSearchParams(Object.entries(c).filter(([, v]) => v))}`;

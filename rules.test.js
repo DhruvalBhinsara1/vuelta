@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { assess, problemWith, bankLetter, ombudsmanText, caseLink, calendarLink, KINDS } from './public/rules.js';
+
+const base = { kind: 'upi_person', amount: 800, date: '2026-12-12' };
+
+test('₹100 for each day after the limit, none on the last allowed day', () => {
+  assert.deepEqual([assess(base, '2026-12-13').late, assess(base, '2026-12-13').stage], [0, 'wait']);
+  assert.equal(assess(base, '2026-12-14').fine, 100);
+  const a = assess(base, '2026-12-24');
+  assert.deepEqual([a.due, a.late, a.fine, a.owed, a.stage], ['2026-12-13', 11, 1100, 1900, 'complain']);
+  assert.equal(assess({ ...base, kind: 'upi_shop' }, '2026-12-24').fine, 700);
+});
+
+test('the bank gets 30 days before the Ombudsman', () => {
+  const c = { ...base, complained: '2026-12-24' };
+  assert.equal(assess(c, '2027-01-23').stage, 'bank_has_it');
+  assert.equal(assess(c, '2027-01-24').stage, 'ombudsman');
+});
+
+test('returned money: only the fine is left, and it stops growing', () => {
+  const late = assess({ ...base, returned: '2026-12-16' }, '2027-03-01');
+  assert.deepEqual([late.fine, late.owed, late.stage], [300, 300, 'check_fine']);
+  assert.equal(assess({ ...base, returned: '2026-12-13' }, '2027-03-01').stage, 'closed');
+});
+
+test('bad input is refused', () => {
+  const bad = (change) => problemWith({ ...base, ...change }, '2026-12-24');
+  assert.equal(bad({}), null);
+  for (const change of [{ kind: '__proto__' }, { kind: undefined }, { amount: 0 }, { amount: 'x' }, { date: '2026-02-30' }, { date: '2026-12-25' }, { date: '2018-01-01' }, { complained: '2026-12-01' }, { returned: '2027-01-01' }])
+    assert.ok(bad(change), JSON.stringify(change));
+});
+
+test('letters carry the numbers and links carry the case', () => {
+  for (const kind of Object.keys(KINDS)) assert.match(bankLetter({ ...base, kind }, '2026-12-24').body, /₹800/);
+  assert.match(bankLetter(base, '2026-12-24').body, /₹1,100 as of today/);
+  assert.doesNotMatch(bankLetter({ ...base, returned: '2026-12-16' }, '2026-12-24').body, /Return ₹800/);
+  assert.match(ombudsmanText({ ...base, complained: '2026-12-24' }, '2027-02-01'), /24 Dec 2026/);
+  assert.equal(caseLink('https://x', base), 'https://x/#kind=upi_person&amount=800&date=2026-12-12');
+  assert.match(calendarLink('2026-12-31', 't', 'd'), /20261231%2F20270101/);
+});
