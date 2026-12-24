@@ -11,7 +11,7 @@
 
 <header class="top wrap">
   <a class="brand" href="/"><img src="/icon.svg" width="32" height="32" alt="">Vuelta</a>
-  <nav aria-label="Main"><a href="#cases">My cases</a><a href="#rule">The rule</a><a href="#ai">Use with AI</a></nav>
+  <nav aria-label="Main"><span class="live" id="live" hidden>Live</span><a href="#cases">My cases</a><a href="#rule">The rule</a><a href="#ai">Use with AI</a></nav>
 </header>
 
 <main>
@@ -27,7 +27,7 @@
         <label>Your bank <span>optional</span><input name="bank" maxlength="80" autocomplete="off"></label>
         <label>UTR or reference <span>optional</span><input name="ref" maxlength="80" autocomplete="off"></label>
       </div>
-      <p class="hint">Never type a PIN, OTP or card number here. What you type here is not sent to us.</p>
+      <p class="hint">Never type a PIN, OTP or card number here. <span id="privacy"></span></p>
     </form>
   </div>
 
@@ -48,9 +48,9 @@
 </div></div>
 
 <section class="wrap block" id="cases">
-  <h2>My cases</h2>
+  <div class="head"><h2>My cases</h2><p id="total" hidden></p></div>
   <ul id="list"></ul>
-  <p class="hint" id="none">No saved cases. Fill in your payment and press “Track this case”. Cases stay in this browser only.</p>
+  <p class="hint" id="none">No saved cases. Fill in your payment and press “Track this case”, or tell your AI app.</p>
 </section>
 
 <section class="wrap block" id="rule">
@@ -61,10 +61,19 @@
 </section>
 
 <section class="wrap block" id="ai">
-  <h2>Use it by talking</h2>
-  <p>Vuelta is also an MCP server, so an AI app can use it. Add this address in ChatGPT or Claude, with no login:</p>
-  <p class="address"><code id="mcp"></code><button type="button" class="plain" id="copyMcp">Copy</button></p>
-  <p>Then say: <q>₹800 UPI to a friend failed on 12 December and never came back. Write to my bank.</q></p>
+  <h2>Tell ChatGPT, see it here</h2>
+  <p>Say <q>₹800 UPI to a friend failed 12 days ago and never came back</q>. The case appears on this page with what you are owed.</p>
+  <div id="connect"><button type="button" class="button">Connect my AI app</button></div>
+  <div id="connected" hidden>
+    <ol>
+      <li><button type="button" class="button" id="copyKey">Copy my private address</button></li>
+      <li>In ChatGPT open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Plugins</a>, press +, then “Add custom MCP server”.</li>
+      <li>Name it Vuelta, paste the address, choose “No authentication”, and install it.</li>
+      <li>Keep this page open. In a chat type @, pick Vuelta, and say what happened.</li>
+    </ol>
+    <p class="warn"><b>The address works like a password.</b> Anyone who has it can see and change your cases. Do not share it or show it on a screen.</p>
+    <p><button type="button" class="plain" id="disconnect">Disconnect and delete from the server</button></p>
+  </div>
 </section>
 </main>
 

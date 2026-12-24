@@ -8,19 +8,32 @@ Live: https://vuelta.ai-mcp-server.workers.dev
 
 - Days late, fine and total owed, for UPI, IMPS, ATM and card machine payments
 - A ready email to your bank, a calendar reminder for its 30 days, then the RBI Ombudsman complaint
-- Cases stay in your browser. No login, nothing stored on a server.
+- No login. Cases stay in your browser unless you connect an AI app.
 
-## Use it from an AI app
+## Tell ChatGPT, see it on the website
 
-Vuelta is an MCP server with no login: `https://vuelta.ai-mcp-server.workers.dev/mcp`
+1. On the website press **Connect my AI app** and copy your private address.
+2. Add it in ChatGPT or Claude as a custom MCP server, with no authentication.
+3. Say *"₹800 UPI to a friend failed 12 days ago and never came back."*
 
-| Tool | Returns |
+The case appears on the open website at once, with the amount due.
+
+```mermaid
+flowchart LR
+  You -- talk --> AI[ChatGPT] -- MCP --> B[(Your private board)] -- live --> W[Website]
+```
+
+| Tool | Does |
 |---|---|
-| `check_failed_payment` | due date, days late, fine, next step |
-| `write_bank_complaint` | letter, a link that opens it as an email, a reminder link |
-| `write_ombudsman_complaint` | complaint text, once 30 days have passed |
+| `add_case` | saves a failed payment and shows it on the website |
+| `my_cases` | lists cases and the total due |
+| `update_case` | "I complained today", "the money came back" |
+| `write_letter` | letter to the bank, or to the RBI Ombudsman after 30 days |
+| `delete_case` | deletes a case |
 
-It writes; you send. Each answer has a link that opens the case on the website.
+The private address works like a password. **Disconnect** deletes your cases from the server; untouched boards are deleted after 180 days.
+
+There is also an open address, `https://vuelta.ai-mcp-server.workers.dev/mcp`, that only calculates and writes letters and saves nothing.
 
 ## Run it
 
@@ -30,6 +43,9 @@ npm run dev
 npm test
 ```
 
-The rules live in one file, `public/rules.js`, used by both the website and the MCP server.
+- `public/rules.js`: the rule, the maths and the letters, used by everything else
+- `src/board.js`: storage and the live line to the website
+- `src/index.js`: the tools an AI app can use
+- `public/app.js`: the website
 
 Not for fraud or money sent to the wrong person: for fraud in India call 1930. An independent helper, not a bank, RBI or legal service.

@@ -9,12 +9,11 @@ const STEP = { wait: 0, complain: 1, bank_has_it: 2, ombudsman: 3 };
 el('kinds').append(...Object.entries(KINDS).map(([key, k]) => make('label', {}, make('input', { type: 'radio', name: 'kind', value: key }), make('span', { textContent: k.label }))));
 el('table').append(...Object.values(KINDS).map((k) => make('tr', {}, make('td', { textContent: k.label }), make('td', { textContent: k.days === 1 ? '1 day' : `${k.days} days` }), make('td', { textContent: '₹100 a day' }))));
 el('rbi').href = RBI;
-el('mcp').textContent = location.origin + '/mcp';
 
 /* ----- the case on screen, and the saved ones ----- */
 const form = el('form');
 let extra = {}; // id, complained, returned: things the form does not show
-let example = false;
+let example = false, fromAi = false;
 let cases = [];
 try { const kept = JSON.parse(localStorage.getItem('cases')); if (Array.isArray(kept)) cases = kept.filter((c) => !problemWith(c)); } catch {}
 
@@ -30,19 +29,22 @@ function save(change = {}) {
   example = false;
   const c = read();
   cases = [c, ...cases.filter((x) => x.id !== c.id)];
+  tell(c.id, { save: { complained: '', returned: '', ...JSON.parse(JSON.stringify(c)) } });
   store();
   draw();
 }
 function store() {
   try { localStorage.setItem('cases', JSON.stringify(cases)); } catch {}
   el('none').hidden = cases.length > 0;
+  el('total').hidden = !cases.length;
+  el('total').textContent = rupees(cases.reduce((n, c) => n + assess(c).owed, 0)) + ' to get back';
   el('list').replaceChildren(...cases.map((c) => {
     const a = assess(c);
     return make('li', {},
-      make('button', { type: 'button', className: 'case', onclick: () => { example = false; open(c); el('slip').scrollIntoView({ block: 'center' }); } },
+      make('button', { type: 'button', className: 'case', onclick: () => { example = fromAi = false; open(c); el('slip').scrollIntoView({ block: 'center' }); } },
         make('b', { textContent: rupees(c.amount) }), make('span', { textContent: `${KINDS[c.kind].label}, ${nice(c.date)}` }),
         make('em', { textContent: STATUS[a.stage] }), make('strong', { textContent: a.owed ? rupees(a.owed) : 'Nothing due' })),
-      make('button', { type: 'button', className: 'plain', textContent: 'Delete', ariaLabel: `Delete the ${rupees(c.amount)} case`, onclick: () => { cases = cases.filter((x) => x.id !== c.id); if (extra.id === c.id) extra.id = undefined; store(); draw(); } }));
+      make('button', { type: 'button', className: 'plain', textContent: 'Delete', ariaLabel: `Delete the ${rupees(c.amount)} case`, onclick: () => { cases = cases.filter((x) => x.id !== c.id); if (extra.id === c.id) extra.id = undefined; tell(c.id, { remove: c.id }); store(); draw(); } }));
   }));
 }
 
@@ -70,7 +72,8 @@ async function copy(node, text) {
 
 function draw() {
   const c = read(), problem = problemWith(c);
-  el('tag').textContent = example ? 'Example' : extra.id ? 'Tracking' : 'Your payment';
+  el('tag').textContent = example ? 'Example' : fromAi ? 'From your AI app' : extra.id ? 'Tracking' : 'Your payment';
+  el('tag').classList.toggle('ai', fromAi);
   el('problem').hidden = !problem; el('problem').textContent = problem ?? '';
   el('sum').hidden = Boolean(problem);
   if (problem) return;
@@ -106,11 +109,66 @@ function draw() {
   Object.assign(el('back').elements.returned, { min: c.date, max: today });
 }
 
-form.oninput = () => { if (example) { example = false; extra = {}; } if (extra.id && !problemWith(read())) save(); else draw(); }; // a half-typed edit never overwrites a saved case
+form.oninput = () => { fromAi = false; if (example) { example = false; extra = {}; } if (extra.id && !problemWith(read())) save(); else draw(); }; // a half-typed edit never overwrites a saved case
 form.onsubmit = (e) => e.preventDefault();
 el('back').onsubmit = (e) => { e.preventDefault(); const returned = e.target.elements.returned.value; if (returned && !problemWith({ ...read(), returned })) { save({ returned }); e.target.reset(); } };
-el('copyMcp').onclick = (e) => copy(e.target, el('mcp').textContent);
 form.elements.date.max = today;
+
+/* ----- the live line: what the AI app changes shows here at once ----- */
+let key = null, line;
+try { key = localStorage.getItem('board'); } catch {}
+const unsent = new Map(); // changes made while the line is down
+function tell(id, message) {
+  if (!key) return;
+  unsent.set(id, message);
+  if (line?.readyState === 1) flush();
+}
+function flush() { for (const m of unsent.values()) line.send(JSON.stringify(m)); unsent.clear(); }
+
+function status(on = false) {
+  el('live').hidden = !key;
+  el('live').textContent = on ? 'Live' : 'Connecting';
+  el('live').classList.toggle('on', on);
+  el('connect').hidden = Boolean(key); el('connected').hidden = !key;
+  el('privacy').textContent = key ? 'Your cases are kept on our server so your AI app can update them.' : 'What you type here is not sent to us.';
+}
+function listen() {
+  status();
+  if (!key) return;
+  const mine = line = new WebSocket(location.origin.replace('http', 'ws') + '/live/' + key);
+  mine.onopen = () => { status(true); flush(); mine.send('{"hello":true}'); };
+  mine.onclose = () => { if (mine === line && key) { status(); setTimeout(listen, 2000); } };
+  mine.onmessage = ({ data }) => {
+    if (data === 'pong') return;
+    const news = JSON.parse(data);
+    if (news.forgotten) return disconnect();
+    cases = news.cases.filter((c) => !problemWith(c));
+    store();
+    const changed = cases.find((c) => c.id === news.id);
+    if (news.by === 'ai' && changed) {
+      example = false; fromAi = true;
+      open(changed);
+      el('slip').scrollIntoView({ block: 'start' });
+      el('slip').animate?.([{ transform: 'translateY(-14px) rotate(-1.2deg)' }, { transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+    } else if (extra.id && !cases.some((c) => c.id === extra.id)) { extra = {}; fromAi = false; draw(); }
+  };
+}
+setInterval(() => { if (line?.readyState === 1) line.send('ping'); }, 30000);
+
+function disconnect() {
+  key = null;
+  try { localStorage.removeItem('board'); } catch {}
+  line?.close();
+  status();
+}
+el('connect').firstElementChild.onclick = () => {
+  key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem('board', key); } catch {}
+  for (const c of cases) unsent.set(c.id, { save: c });
+  listen();
+};
+el('copyKey').onclick = (e) => copy(e.target, `${location.origin}/mcp/${key}`);
+el('disconnect').onclick = () => { if (line?.readyState === 1) line.send('{"forget":true}'); }; // the reply to this disconnects us, so we know it was deleted
 
 /* ----- start: a case from an AI link, else the last saved one, else an example ----- */
 function start() {
@@ -121,4 +179,5 @@ function start() {
 }
 store();
 start();
+listen();
 addEventListener('hashchange', () => { if (location.hash.includes('kind=')) start(); });

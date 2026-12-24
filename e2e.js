@@ -20,4 +20,37 @@ assert.match((await call('write_bank_complaint', c)).open_email, /^mailto:\?subj
 assert.ok((await call('write_ombudsman_complaint', c)).not_yet);
 assert.ok((await call('check_failed_payment', { ...c, date: addDays(todayIST(), 5) })).error);
 await client.close();
-console.log('OK: ₹' + found.owed);
+
+// A private board: the AI saves a case, the open website hears about it, and a stranger's board stays empty.
+const newKey = () => Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('hex');
+const key = newKey();
+const news = [];
+const site = new WebSocket(new URL('/live/' + key, url).href.replace('http', 'ws'));
+site.onmessage = (m) => news.push({ at: performance.now(), ...JSON.parse(m.data) });
+await new Promise((resolve, reject) => { site.onopen = resolve; site.onerror = () => reject(new Error('no live line')); });
+const until = async (test) => { for (let i = 0; i < 60; i++) { const hit = news.find(test); if (hit) return hit; await new Promise((r) => setTimeout(r, 50)); } throw new Error('the website heard nothing'); };
+const join = async (k) => {
+  const ai = new Client({ name: 'test', version: '1.0.0' });
+  await ai.connect(new StreamableHTTPClientTransport(new URL('/mcp/' + k, url)));
+  return { ai, ask: async (name, args = {}) => JSON.parse((await ai.callTool({ name, arguments: args })).content[0].text) };
+};
+const mine = await join(key), stranger = await join(newKey());
+const asked = performance.now();
+const added = await mine.ask('add_case', { kind: 'upi_person', amount: 800, days_ago: 12 });
+assert.equal(added.status.owed, 1900);
+const heard = await until((n) => n.by === 'ai' && n.id === added.id);
+assert.equal((await stranger.ask('my_cases')).cases.length, 0);
+assert.equal((await mine.ask('update_case', { id: added.id, complained_days_ago: 0 })).status.stage, 'bank_has_it');
+assert.match((await mine.ask('write_letter', { id: added.id })).body, /₹1,100 as of today/);
+assert.ok((await mine.ask('update_case', { id: added.id, returned_days_ago: 30 })).problem); // before it was paid
+assert.ok((await mine.ask('update_case', { id: 'nope', amount: 5 })).problem);
+site.send(JSON.stringify({ save: { id: 'x', kind: '__proto__', amount: 1, date: '2026-12-01' } })); // junk is ignored
+site.send(JSON.stringify({ save: { id: added.id, complained: '' } })); // the website can clear a field
+await until((n) => n.by === 'site' && !n.cases[0].complained);
+assert.deepEqual((await mine.ask('my_cases')).cases.map((x) => x.id), [added.id]);
+site.send(JSON.stringify({ forget: true }));
+await until((n) => n.forgotten);
+assert.equal((await mine.ask('my_cases')).cases.length, 0);
+site.close(); await mine.ai.close(); await stranger.ai.close();
+for (const bad of ['/mcp/short', '/live/' + 'z'.repeat(32), '/mcp/']) assert.equal((await fetch(new URL(bad, url), { method: 'POST' })).status, 404, bad);
+console.log(`OK: ₹${found.owed}; the website heard the AI after ${Math.round(heard.at - asked)} ms`);

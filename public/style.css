@@ -37,6 +37,7 @@ input:not([type=radio]) { display: block; width: 100%; min-width: 0; min-height:
 /* The slip: a paper bill with a torn lower edge. */
 .slip { --tooth: 12px; background: var(--paper); padding: 28px 28px 44px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; scroll-margin: 16px; }
 .tag { margin: 0 0 16px; font-weight: 600; font-size: 14px; color: var(--mute); }
+.tag.ai { width: fit-content; padding: 5px 12px; color: var(--paper); background: var(--ink); border-radius: 99px; }
 .problem { font-size: 20px; font-weight: 600; margin: 40px 0; }
 .who { margin: 0; font-weight: 600; }
 .owed { font-size: clamp(60px, 7vw, 92px); line-height: 1; font-variant-numeric: tabular-nums; }
@@ -60,7 +61,13 @@ textarea { width: 100%; margin-top: 8px; padding: 14px; font: 14px/1.5 Figtree, 
 #back label { flex: 1; min-width: 0; }
 
 .block { padding-top: 72px; scroll-margin-top: 0; }
-.block > p { max-width: 42rem; }
+.block p, .block ol { max-width: 42rem; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; }
+.head p { margin: 0 0 20px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#connected ol { padding-left: 24px; } #connected li { margin-bottom: 14px; padding-left: 6px; }
+.live { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--mute); }
+.live::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.live.on { color: var(--ink); } .live.on::before { background: #12813f; }
 #list { list-style: none; margin: 0; padding: 0; }
 #list li { display: flex; gap: 16px; align-items: center; border-bottom: 1px solid var(--line); }
 .case { flex: 1; min-width: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px 120px; gap: 16px; align-items: baseline; padding: 18px 0; font: 17px Figtree, system-ui, sans-serif; text-align: left; color: var(--ink); background: none; border: 0; cursor: pointer; }
@@ -72,8 +79,6 @@ th, td { padding: 14px 16px 14px 0; text-align: left; border-bottom: 1px solid v
 th { border-bottom: 2px solid var(--ink); vertical-align: bottom; }
 td:last-child { white-space: nowrap; }
 .warn { padding: 18px 20px; background: #fdecea; border-radius: 10px; }
-.address { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
-code { padding: 12px 16px; font-size: 15px; background: #f4f4f5; border-radius: 10px; overflow-wrap: anywhere; }
 footer.wrap { margin-top: 88px; padding-bottom: 40px; font-size: 14px; color: var(--mute); }
 
 @media (hover: hover) and (pointer: fine) { nav a:hover { text-decoration: underline; } .case:hover b { text-decoration: underline; } }

@@ -3,5 +3,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "2001", "simple": { "limit": 60, "period": 60 } }]
 }

@@ -1,44 +1,84 @@
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import { KINDS, RBI, OMBUDSMAN, addDays, todayIST, problemWith, assess, bankLetter, ombudsmanText, mailLink, calendarLink, caseLink } from '../public/rules.js';
+export { Board } from './board.js';
 
-// Open to everyone on purpose: it only does date maths and writes text. No AI bill, no accounts, nothing stored.
-const text = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 1) }] });
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('YYYY-MM-DD');
+const text = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 1) }], isError: Boolean(value.problem) });
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const line = z.string().max(80).regex(/^[^\r\n]*$/);
-const input = z.object({
+const SCOPE = 'India: a payment failed but the money was debited and not returned. Not for fraud or money sent to a wrong person (fraud: call 1930). Never ask for a PIN, OTP, card number or full account number.';
+const details = {
   kind: z.enum(Object.keys(KINDS)).describe(Object.entries(KINDS).map(([key, k]) => `${key} = ${k.label}`).join('; ')),
   amount: z.number().positive().max(1e7).describe('Rupees debited'),
-  date: day.describe('Date of the failed payment, YYYY-MM-DD'),
   bank: line.optional(),
-  ref: line.optional().describe('UTR or transaction reference. Never ask for a PIN, OTP, card number or full account number.'),
-  complained: day.optional().describe('Date the user complained to the bank, if they did'),
-  returned: day.optional().describe('Date the money came back, if it did'),
-});
+  ref: line.optional().describe('UTR or transaction reference'),
+};
+const letterFor = (c) => {
+  const a = assess(c);
+  if (a.stage === 'ombudsman') return { complaint: ombudsmanText(c), file_at: OMBUDSMAN, helpline: '14448' };
+  if (!a.late) return { note: a.next };
+  const mail = bankLetter(c);
+  return { ...mail, open_email: mailLink(mail), note: "Send it to the grievance email on the bank's own website." };
+};
 
-function buildServer(site) {
-  const server = new McpServer({ name: 'vuelta', version: '1.0.0' });
-  const add = (name, description, run) => server.registerTool(name, { description, inputSchema: input }, (c) => {
+/* ----- /mcp/<key>: the AI works on this person's cases, and their website follows along ----- */
+function boardServer(board) {
+  const server = new McpServer({ name: 'vuelta', version: '2.0.0' });
+  const show = (c) => ({ ...c, status: assess(c) });
+  // "12 days ago" is counted here, so the AI does not have to know today's date.
+  const when = ({ days_ago, ...rest }) => (days_ago === undefined ? rest : { ...rest, date: addDays(todayIST(), -days_ago) });
+  const saved = (r) => text(r.problem ? r : { ...show(r.saved), today: todayIST(), website: r.website_open ? 'Updated on their open website.' : 'Saved. It shows when they open the website.' });
+  const quiet = { destructiveHint: false, openWorldHint: false };
+
+  server.registerTool('add_case', {
+    description: `Use when the user says a payment failed or money has not come back. Saves it and shows the amount due on their Vuelta website. ${SCOPE} Needs how they paid, the amount, and the date or how many days ago.`,
+    inputSchema: z.object({ ...details, date: day.optional().describe('YYYY-MM-DD, if they gave a date'), days_ago: z.number().int().min(0).max(3000).optional().describe('If they said "yesterday" (1) or "12 days ago" (12)') }),
+    annotations: { ...quiet, readOnlyHint: false },
+  }, async (input) => saved(await board.save(when(input), 'ai')));
+  server.registerTool('my_cases', { description: 'All saved failed payments with what is due and the next step.', inputSchema: z.object({}), annotations: { ...quiet, readOnlyHint: true } },
+    async () => { const cases = (await board.list()).map(show); return text({ today: todayIST(), total_due: cases.reduce((n, c) => n + c.status.owed, 0), cases }); });
+  server.registerTool('update_case', {
+    description: 'Change a saved case. Use it when they say they complained to the bank (complained_days_ago, 0 = today) or the money came back (returned_days_ago). Get the id from my_cases.',
+    inputSchema: z.object({ id: line, kind: details.kind.optional(), amount: details.amount.optional(), bank: details.bank, ref: details.ref, date: day.optional(),
+      complained_days_ago: z.number().int().min(0).max(3000).optional(), returned_days_ago: z.number().int().min(0).max(3000).optional() }),
+    annotations: { ...quiet, readOnlyHint: false },
+  }, async ({ complained_days_ago: told, returned_days_ago: back, ...rest }) => saved(await board.save({ ...rest,
+    ...(told !== undefined && { complained: addDays(todayIST(), -told) }), ...(back !== undefined && { returned: addDays(todayIST(), -back) }) }, 'ai')));
+  server.registerTool('write_letter', { description: 'The letter for a saved case: to the bank, or to the RBI Ombudsman once 30 days have passed. The user sends it; the website also has an Email button.', inputSchema: z.object({ id: line }), annotations: { ...quiet, readOnlyHint: true } },
+    async ({ id }) => { const c = (await board.list()).find((x) => x.id === id); return text(c ? letterFor(c) : { problem: 'No case with that id. Look at my_cases.' }); });
+  server.registerTool('delete_case', { description: 'Delete a saved case for good. Only when the user asks.', inputSchema: z.object({ id: line }), annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } },
+    async ({ id }) => text(await board.remove(id, 'ai')));
+  return server;
+}
+
+/* ----- /mcp: open to everyone, saves nothing ----- */
+function openServer(site) {
+  const server = new McpServer({ name: 'vuelta', version: '2.0.0' });
+  const input = z.object({ ...details, date: day.describe('Date of the failed payment, YYYY-MM-DD'), complained: day.optional().describe('Date they complained to the bank, if they did'), returned: day.optional().describe('Date the money came back, if it did') });
+  const add = (name, description, run) => server.registerTool(name, { description, inputSchema: input, annotations: { readOnlyHint: true } }, (c) => {
     const problem = problemWith(c);
-    return problem ? { ...text({ problem }), isError: true } : text({ ...run(c, assess(c)), open_case: caseLink(site, c) });
+    return text(problem ? { problem } : { ...run(c, assess(c)), open_case: caseLink(site, c) });
   });
-
-  add('check_failed_payment', 'India: a payment failed but money was debited. Works out the RBI return date, days late, the ₹100 a day fine, total owed and the next step. Not for fraud or money sent to a wrong person (fraud: call 1930).',
-    (c, a) => ({ ...a, rule: RBI }));
+  add('check_failed_payment', `Works out the RBI return date, days late, the ₹100 a day fine, total owed and the next step. ${SCOPE}`, (c, a) => ({ ...a, rule: RBI }));
   add('write_bank_complaint', 'Write the refund and fine complaint to the bank. Returns a mail link that opens a ready email for the user to send, and a calendar link for the 30 day follow-up. It does not send anything itself.', (c, a) => {
     if (!a.late) return { note: a.next };
     const mail = bankLetter(c);
     return { ...mail, open_email: mailLink(mail), add_reminder: calendarLink(addDays(c.complained ?? todayIST(), 31), 'Vuelta: has the bank paid?', mail.subject), note: "Send it to the grievance email on the bank's own website." };
   });
-  add('write_ombudsman_complaint', 'Write the free complaint to the RBI Ombudsman, once 30 days have passed since complaining to the bank.', (c, a) =>
-    (a.stage === 'ombudsman' ? { complaint: ombudsmanText(c), file_at: OMBUDSMAN, helpline: '14448' } : { not_yet: a.next }));
+  add('write_ombudsman_complaint', 'Write the free complaint to the RBI Ombudsman, once 30 days have passed since complaining to the bank.', (c, a) => (a.stage === 'ombudsman' ? letterFor(c) : { not_yet: a.next }));
   return server;
 }
 
 export default {
-  fetch(request) {
-    const url = new URL(request.url);
-    if (url.pathname !== '/mcp') return Response.redirect(url.origin, 302);
-    return createMcpHandler(() => buildServer(url.origin)).fetch(request);
+  async fetch(request, env) {
+    const { pathname, origin } = new URL(request.url);
+    if (pathname === '/mcp') return createMcpHandler(() => openServer(origin)).fetch(request);
+    const [, door, key] = pathname.match(/^\/(mcp|live)\/([0-9a-f]{32})$/) ?? [];
+    if (!key) return pathname.startsWith('/mcp') || pathname.startsWith('/live') ? new Response('Not found', { status: 404 }) : Response.redirect(origin, 302);
+    const { success } = await env.LIMIT.limit({ key: door === 'mcp' ? key : request.headers.get('cf-connecting-ip') ?? 'local' });
+    if (!success) return new Response('Too many requests', { status: 429 });
+    const board = env.BOARD.get(env.BOARD.idFromName(key));
+    if (door === 'mcp') return createMcpHandler(() => boardServer(board)).fetch(request);
+    return request.headers.get('upgrade') === 'websocket' ? board.fetch(request) : new Response('Not found', { status: 404 });
   },
 };
