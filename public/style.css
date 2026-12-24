@@ -118,15 +118,28 @@ th, td { padding: 14px 16px 14px 0; text-align: left; border-bottom: 1px solid v
 th { border-bottom: 2px solid var(--ink); vertical-align: bottom; }
 td:last-child { white-space: nowrap; }
 .warn { padding: 18px 20px; background: #fdecea; border-radius: 10px; }
-footer.wrap { margin-top: 88px; padding-bottom: 40px; font-size: 14px; color: var(--mute); }
+/* the end of the bill: same torn edge, upside down */
+.foot { --tooth: 12px; margin-top: 96px; padding: 60px 0 36px; background: var(--sun); mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; }
+.foot .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px 56px; align-items: start; }
+.foot h2 { font-size: 22px; margin-bottom: 14px; }
+.foot p { margin: 0; }
+.maker p { margin: 16px 0 12px; }
+.maker ul { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; padding: 0; list-style: none; font-size: 16px; }
+.foot li a, .help a { display: inline-block; padding: 9px 0; font-weight: 600; text-underline-offset: 3px; }
+.help { margin: 0; border-top: 2px dashed var(--ink); }
+.help div { align-items: center; padding: 2px 0; border-color: #1113; }
+.foot .small { grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid #1113; font-size: 14px; }
 
 @media (hover: hover) and (pointer: fine) { nav a:hover { background: #ffffff8c; } nav a[data-here]:hover { background: var(--paper); } .case:hover b { text-decoration: underline; }
+  .foot li a:hover, .help a:hover { text-decoration-thickness: 2px; }
   .brand:hover svg { transform: translateX(-4px); } .chips label:hover input:not(:checked) + span { background: #1111110f; }
   .button:hover { background: #333; } .button.light:hover { background: #fff3c4; } }
 @media (max-width: 900px) {
   .wrap { padding-left: 20px; padding-right: 20px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 36px; padding-bottom: 48px; }
   .block { padding-top: 56px; }
+  .foot { margin-top: 72px; }
+  .foot .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .case { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; }
   .case span { grid-column: 1; }
   .case em { grid-column: 1 / -1; margin-top: 10px; }
