@@ -12,14 +12,16 @@ p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* header: sits on the yellow and stays with you */
-.top { position: sticky; top: 0; z-index: 5; background: var(--sun); border-bottom: 2px solid var(--ink); }
+.top { position: sticky; top: 0; z-index: 5; background: var(--sun); border-bottom: 1px solid transparent; transition: border-color 200ms ease; }
+.top.moved { border-color: #1113; }
 .top .wrap { display: flex; align-items: center; gap: 12px; min-height: 72px; }
-.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 28px; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 9px; margin-right: auto; font-size: 32px; line-height: 1; text-decoration: none; }
+.brand svg { flex: none; }
 nav { position: static; display: flex; gap: 4px; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
 nav a { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-weight: 600; text-decoration: none; border-radius: 99px; transition: background-color 160ms ease; }
 nav a[data-here] { background: var(--paper); }
 nav b { min-width: 22px; padding: 0 7px; font-size: 13px; line-height: 22px; text-align: center; color: var(--sun); background: var(--ink); border-radius: 99px; }
-.top .button { flex: none; white-space: nowrap; }
+.top .button { flex: none; min-height: 44px; margin-left: 8px; padding: 9px 20px; white-space: nowrap; }
 .menu { display: none; flex: none; width: 44px; height: 44px; padding: 0; background: none; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer; }
 .menu i { display: block; width: 18px; height: 2.5px; margin: 5px auto; background: var(--ink); }
 
@@ -120,16 +122,16 @@ footer.wrap { margin-top: 88px; padding-bottom: 40px; font-size: 14px; color: va
 @media (max-width: 820px) {
   .top .wrap { min-height: 64px; }
   .menu { display: block; }
-  .top .button { min-height: 44px; padding: 9px 16px; font-size: 15px; }
+  .top .button { margin-left: 0; padding: 9px 16px; font-size: 15px; }
   .top .button span { display: none; }
   nav { display: none; }
-  nav:popover-open { display: grid; position: fixed; inset: 74px 20px auto; width: auto; padding: 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 18px; }
+  nav:popover-open { display: grid; position: fixed; inset: 68px 20px auto; width: auto; padding: 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 18px; }
   nav a { padding: 14px 16px; font-size: 19px; }
   nav a[data-here] { background: var(--sun); }
   .talk li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 20px 0 !important; }
   .talk code { justify-self: start; }
 }
-@media (max-width: 360px) { .two { grid-template-columns: minmax(0, 1fr); } .brand { font-size: 22px; gap: 7px; } .brand img { width: 28px; } }
+@media (max-width: 360px) { .two { grid-template-columns: minmax(0, 1fr); } .brand { font-size: 25px; gap: 7px; } .brand svg { width: 27px; } }
 @media (max-width: 480px) {
   .slip { padding: 22px 18px 38px; }
   .actions > * { flex: 1 1 100%; }

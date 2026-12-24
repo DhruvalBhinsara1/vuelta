@@ -212,6 +212,9 @@ function start() {
 }
 // The menu closes after a choice, and the header marks the section on screen.
 el('menu').onclick = (e) => { if (e.target.closest('a') && el('menu').matches(':popover-open')) el('menu').hidePopover(); };
+const moved = () => document.querySelector('.top').classList.toggle('moved', scrollY > 8);
+addEventListener('scroll', moved, { passive: true });
+moved();
 const links = new Map([...document.querySelectorAll('.top [href^="#"]')].map((a) => [a.hash.slice(1), a]));
 const seen = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) links.get(target.id).toggleAttribute('data-here', isIntersecting); }, { rootMargin: '-45% 0px -50%' });
 for (const id of links.keys()) seen.observe(el(id));
