@@ -6,9 +6,10 @@
 :root { --sun: #FFC400; --ink: #111; --paper: #fff; --mute: #5f5f63; --line: #dedee0; --late: #c21807; --ease: cubic-bezier(.23, 1, .32, 1); --slide: cubic-bezier(.77, 0, .175, 1); color-scheme: light; --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 13 5 5 9-11'/%3E%3C/svg%3E"); }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 Figtree, system-ui, sans-serif; }
+body { margin: 0; background: var(--sun); /* iPhones show this under the footer */ color: var(--ink); font: 17px/1.5 Figtree, system-ui, sans-serif; }
 [hidden] { display: none !important; }
 a { color: inherit; }
+main { display: block; padding-bottom: 108px; background: var(--paper); }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
 h1, h2, .brand, .owed { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; letter-spacing: -.03em; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(42px, 5.4vw, 72px); line-height: 1; }
@@ -51,6 +52,12 @@ label span { font-weight: 400; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 input:not([type=radio]) { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 6px; padding: 10px 14px; font: 500 17px Figtree, system-ui, sans-serif; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; }
 .two label { align-self: end; }
+/* iPhone Safari gives date boxes its own width and height and ignores ours, unless its native look is off */
+@supports (-webkit-touch-callout: none) {
+  input[type=date] { -webkit-appearance: none; appearance: none; height: 50px; }
+  input::-webkit-date-and-time-value { margin: 0; text-align: left; }
+}
+#form { scroll-margin-top: 90px; }
 .hint { font-size: 14px; margin: 14px 0 0; }
 
 /* The slip: a paper bill with a torn lower edge. */
@@ -125,7 +132,7 @@ th { border-bottom: 2px solid var(--ink); vertical-align: bottom; }
 td:last-child { white-space: nowrap; }
 .warn { padding: 18px 20px; background: #fdecea; border-radius: 10px; }
 /* the end of the bill: same torn edge, upside down */
-.foot { --tooth: 12px; margin-top: 96px; padding: 60px 0 36px; background: var(--sun); mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; }
+.foot { --tooth: 12px; position: relative; margin-top: -12px; /* the teeth bite into the white */ padding: 60px 0 36px; background: var(--sun); mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; }
 .foot .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 40px 44px; align-items: start; }
 .foot h2 { font-size: 22px; margin-bottom: 14px; }
 .foot p { margin: 0; }
@@ -153,7 +160,7 @@ td:last-child { white-space: nowrap; }
   .wrap { padding-left: 20px; padding-right: 20px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 36px; padding-bottom: 48px; }
   .block { padding-top: 56px; }
-  .foot { margin-top: 72px; }
+  main { padding-bottom: 84px; }
   .foot .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .case { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; }
   .case span { grid-column: 1; }

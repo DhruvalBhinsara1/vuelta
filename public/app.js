@@ -200,14 +200,20 @@ function draw() {
 form.oninput = () => { fromAi = false; if (example) { example = false; extra = {}; } if (extra.id && !problemWith(read())) save(); else draw(); }; // a half-typed edit never overwrites a saved case
 form.onsubmit = (e) => e.preventDefault();
 el('dates').onsubmit = (e) => e.preventDefault();
-el('dates').onchange = () => {
+// iPhones fill in today the moment an empty date box is opened, so there we wait until the calendar is closed.
+const APPLE = CSS.supports('-webkit-touch-callout', 'none');
+el('dates').onchange = ({ target }) => {
+  if (APPLE && target === document.activeElement && target.type === 'date') target.addEventListener('blur', saveDates, { once: true });
+  else saveDates();
+};
+function saveDates() {
   const now = Object.fromEntries([...new FormData(el('dates'))].map(([k, v]) => [k, v.trim()]));
   if (!now.complained) now.complaintNo = now.replied = ''; // taking back a step takes back what depends on it
   if (!now.returned) now.finePaid = '';
   const problem = problemWith({ ...read(), ...now });
   if (!problem) return save(now);
   el('datesProblem').textContent = problem; el('datesProblem').hidden = false;
-};
+}
 // A page left open overnight must count from the new day.
 let day;
 function newDay() {
