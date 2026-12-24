@@ -283,12 +283,16 @@ function start() {
 }
 // The menu closes after a choice, and the header marks the section on screen.
 el('menu').onclick = (e) => { if (e.target.closest('a') && el('menu').matches(':popover-open')) el('menu').hidePopover(); };
-const moved = () => document.querySelector('.top').classList.toggle('moved', scrollY > 8);
+// A section stays marked until the next one reaches the top, whatever its size; the last one stays to the end of the page.
+const sections = [...document.querySelectorAll('.block')];
+function moved() {
+  document.querySelector('.top').classList.toggle('moved', scrollY > 8);
+  const end = scrollY > 8 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const here = end ? sections.at(-1) : sections.findLast((x) => x.getBoundingClientRect().top <= 200);
+  for (const a of document.querySelectorAll('.top [href^="#"]')) a.toggleAttribute('data-here', a.hash === '#' + here?.id);
+}
 addEventListener('scroll', moved, { passive: true });
-moved();
-const links = new Map([...document.querySelectorAll('.top [href^="#"]')].map((a) => [a.hash.slice(1), a]));
-const seen = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) links.get(target.id).toggleAttribute('data-here', isIntersecting); }, { rootMargin: '-45% 0px -50%' });
-for (const id of links.keys()) seen.observe(el(id));
+new ResizeObserver(moved).observe(document.body); // cases added or steps opened move the sections
 
 // The example sentences arrive like chat messages, once.
 if (!calm.matches) {

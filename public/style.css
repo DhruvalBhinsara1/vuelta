@@ -21,6 +21,7 @@ nav { position: static; display: flex; gap: 4px; margin: 0; padding: 0; border: 
 nav a { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-weight: 600; text-decoration: none; border-radius: 99px; transition: background-color 160ms ease; }
 nav a[data-here] { background: var(--paper); }
 nav b { min-width: 22px; padding: 0 7px; font-size: 13px; line-height: 22px; text-align: center; color: var(--sun); background: var(--ink); border-radius: 99px; }
+.top .button[data-here] { color: var(--ink); background: var(--paper); }
 .top .button { flex: none; min-height: 44px; margin-left: 8px; padding: 9px 20px; white-space: nowrap; }
 .menu { display: none; flex: none; width: 44px; height: 44px; padding: 0; background: none; border: 2px solid var(--ink); border-radius: 50%; cursor: pointer; }
 .menu i { display: block; width: 18px; height: 2.5px; margin: 5px auto; background: var(--ink); transition: transform 200ms var(--ease); }
@@ -74,7 +75,7 @@ dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align
 .path .now { color: var(--ink); font-weight: 600; }
 .next { margin: 0 0 18px; font-weight: 500; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.button { display: inline-block; min-height: 48px; padding: 11px 20px; font: 600 16px/1.6 Figtree, system-ui, sans-serif; text-align: center; text-decoration: none; color: var(--paper); background: var(--ink); border: 2px solid var(--ink); border-radius: 99px; cursor: pointer; transition: transform 140ms var(--ease), background-color 160ms ease; }
+.button { display: inline-block; min-height: 48px; padding: 11px 20px; font: 600 16px/1.6 Figtree, system-ui, sans-serif; text-align: center; text-decoration: none; color: var(--paper); background: var(--ink); border: 2px solid var(--ink); border-radius: 99px; cursor: pointer; transition: transform 140ms var(--ease), background-color 160ms ease, color 160ms ease; }
 .button.light { background: var(--paper); color: var(--ink); }
 .button:active, .plain:active, .menu:active { transform: scale(.97); }
 .copied::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; background: currentColor; mask: var(--tick) center / contain no-repeat; animation: pop 260ms var(--ease); }
@@ -133,7 +134,7 @@ td:last-child { white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { nav a:hover { background: #ffffff8c; } nav a[data-here]:hover { background: var(--paper); } .case:hover b { text-decoration: underline; }
   .foot li a:hover, .help a:hover { text-decoration-thickness: 2px; }
   .brand:hover svg { transform: translateX(-4px); } .chips label:hover input:not(:checked) + span { background: #1111110f; }
-  .button:hover { background: #333; } .button.light:hover { background: #fff3c4; } }
+  .button:not([data-here]):hover { background: #333; } .button.light:hover { background: #fff3c4; } }
 @media (max-width: 900px) {
   .wrap { padding-left: 20px; padding-right: 20px; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 36px; padding-bottom: 48px; }
