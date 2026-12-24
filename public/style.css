@@ -89,6 +89,7 @@ dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .button { display: inline-block; min-height: 48px; padding: 11px 20px; font: 600 16px/1.6 Figtree, system-ui, sans-serif; text-align: center; text-decoration: none; color: var(--paper); background: var(--ink); border: 2px solid var(--ink); border-radius: 99px; cursor: pointer; transition: transform 140ms var(--ease), background-color 160ms ease, color 160ms ease; }
 .button.light { background: var(--paper); color: var(--ink); }
+.peek { position: fixed; z-index: 4; inset: auto 20px calc(16px + env(safe-area-inset-bottom)); width: fit-content; max-width: calc(100% - 40px); margin-inline: auto; border-color: var(--paper); }
 .button:active, .plain:active, .menu:active { transform: scale(.97); }
 .copied::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -2px; background: currentColor; mask: var(--tick) center / contain no-repeat; animation: pop 260ms var(--ease); }
 .plain { padding: 8px 4px; min-height: 44px; font: 600 15px Figtree, system-ui, sans-serif; color: var(--ink); background: none; border: 0; text-decoration: underline; cursor: pointer; transition: transform 140ms var(--ease); }

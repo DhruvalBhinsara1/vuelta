@@ -138,6 +138,11 @@ async function copy(node, text) {
   setTimeout(() => { say(label, false); node.style.minWidth = ''; delete node.dataset.busy; }, 1800);
 }
 
+// On a phone the bill is below the form, so a button at the bottom says it is ready and leads there.
+let below = false, peekText = '';
+const peek = () => { el('peek').hidden = !below || !peekText; el('peek').textContent = peekText; };
+new IntersectionObserver(([slip]) => { below = !slip.isIntersecting && slip.boundingClientRect.top > 0; peek(); }, { rootMargin: '0px 0px -160px' }).observe(el('slip'));
+
 function draw() {
   const c = read(), problem = problemWith(c);
   glideKinds();
@@ -151,8 +156,10 @@ function draw() {
   el('mine').firstElementChild.textContent = `See my ${cases.length === 1 ? 'saved case' : cases.length + ' saved cases'}`;
   el('problem').hidden = !problem || waiting; el('problem').textContent = problem ?? '';
   el('sum').hidden = Boolean(problem);
-  if (problem) { stage = null; return; }
+  if (problem) { stage = null; peekText = ''; peek(); return; }
   const a = assess(c);
+  peekText = a.stage === 'wait' ? 'Not late yet. See the last day' : a.stage === 'closed' ? 'See the result' : `You’re owed ${rupees(a.owed)}. See what to do`;
+  peek();
   el('who').textContent = { wait: 'Your bank must return, no fine yet', closed: 'You got back' }[a.stage] ?? 'Your bank owes you';
   count(a.owed || a.got);
   const rows = [['Paid', nice(c.date)], [a.stage === 'wait' ? 'Bank’s last day' : 'Had to be back by', a.stage === 'wait' && !a.left ? 'Today' : nice(a.due)]];

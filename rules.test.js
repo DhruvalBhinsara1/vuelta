@@ -100,3 +100,9 @@ test('the guide pages say what the rules say', () => {
   assert.ok(letter.includes(bankLetter(base, '2026-12-24').body));
   for (const [, path] of readFileSync('public/sitemap.xml', 'utf8').matchAll(/workers\.dev\/([^<]+)</g)) assert.ok(readFileSync(`public/${path}.html`, 'utf8').includes(`rel="canonical" href="https://vuelta.ai-mcp-server.workers.dev/${path}"`), path);
 });
+
+test('letters and pages name the rule in force, not only the one it replaced', () => {
+  const late = { ...base, complained: '2026-12-24' };
+  for (const text of [bankLetter(base, '2026-12-24').body, ombudsmanText(late, '2027-01-24')]) assert.match(text, /Directions, 2026 \(CO\.DPSS\.POLC\.No\.S992\/02-10-006\/2026-27 dated 24 December 2026\)/);
+  for (const file of ['public/index.html', 'public/upi-refund-rules.html', 'public/bank-complaint-letter.html', 'README.md', 'public/rules.js']) assert.ok(!readFileSync(file, 'utf8').includes('Id=11693'), file);
+});

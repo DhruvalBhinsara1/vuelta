@@ -1,6 +1,7 @@
 // The RBI rule, the maths and the letters. The website and the MCP server both use this file.
-// Source: RBI circular DPSS.CO.PD No.629/02.01.014/2019-20, 20 Sep 2019 (T = calendar day of the payment).
-export const RBI = 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0';
+// Source: RBI (Digital Payments – Customer Protection) Directions, 2026, paragraph 4 and Table 1 (T = calendar day of the payment).
+// They replaced the circular of 20 Sep 2019 on 24 Dec 2026 with the same days and the same ₹100, so older payments work out the same.
+export const RBI = 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13807&Mode=0';
 export const OMBUDSMAN = 'https://cms.rbi.org.in';
 // Reserve Bank - Integrated Ombudsman Scheme, 2026, in force since 1 July 2026. Questions 16 to 18 of RBI's own FAQ:
 // go to RBI after 30 days of silence or as soon as the bank's reply does not satisfy you, and within 90 days after
@@ -8,7 +9,8 @@ export const OMBUDSMAN = 'https://cms.rbi.org.in';
 export const SCHEME = 'https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/RBIOS01072026.pdf';
 const BANK_DAYS = 30, FILE_DAYS = 90;
 export const RBI_ASKS = ['Copy of your complaint to the bank', 'Its date and complaint number', 'The bank’s reply, if you got one', 'Date, amount and reference of the payment', 'Your name, mobile number and postal address'];
-const CIRCULAR = 'DPSS.CO.PD No.629/02.01.014/2019-20 dated 20 September 2019';
+const RULE = 'the RBI (Digital Payments – Customer Protection) Directions, 2026 (CO.DPSS.POLC.No.S992/02-10-006/2026-27 dated 24 December 2026)';
+const BEFORE = 'circular DPSS.CO.PD No.629/02.01.014/2019-20 dated 20 September 2019';
 const FINE = 100;
 const START = '2019-10-15'; // the rule applies from here
 
@@ -91,7 +93,7 @@ ${KINDS[c.kind].what}
 
 ${facts(c, a)}
 
-RBI circular ${CIRCULAR} sets this time limit and compensation of ₹${FINE} per day of delay, to be paid without waiting for a claim.
+Paragraph 4 of ${RULE} sets this time limit and compensation of ₹${FINE} per day of delay, to be paid without waiting for a claim. The Directions replaced ${BEFORE}, which set the same limit and compensation.
 
 Please:
 ${[...asks, 'Give me a complaint number and a written reply.'].map((x, i) => `${i + 1}. ${x}`).join('\n')}
@@ -113,7 +115,7 @@ ${facts(c, a)}
 
 ${c.replied ? `The bank replied on ${nice(c.replied)}. The reply does not settle my complaint.` : 'The bank has not settled this in 30 days.'}
 
-The bank has not followed RBI circular ${CIRCULAR}.
+The bank has not followed paragraph 4 of ${RULE}, which replaced ${BEFORE} with the same limit and compensation.
 
 Relief sought: ${c.returned ? '' : `return of ${rupees(c.amount)} and `}compensation of ₹${FINE} per day of delay, ${rupees(a.fine)}${c.returned ? '' : ' as of today'}.`;
 }

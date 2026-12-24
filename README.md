@@ -2,7 +2,7 @@
 
 **Payment failed? Get it back, with the fine.**
 
-In India, when a payment fails but the money is debited, [RBI rules](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0) give the bank a deadline to return it, then ₹100 for every late day. Vuelta works out what is owed and helps you get it.
+In India, when a payment fails but the money is debited, [RBI rules](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13807&Mode=0) give the bank a deadline to return it, then ₹100 for every late day. Vuelta works out what is owed and helps you get it.
 
 Live: https://vuelta.ai-mcp-server.workers.dev
 
