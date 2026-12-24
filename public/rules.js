@@ -45,8 +45,9 @@ export function assess(c, today = todayIST()) {
     : !late ? 'wait'
     : !c.complained ? 'complain'
     : today <= askRbiAfter ? 'bank_has_it' : 'ombudsman';
+  const left = Math.max(0, between(today, due));
   const next = {
-    wait: `The bank has until ${nice(due)} to return it. Do nothing yet.`,
+    wait: `${left ? `Not late yet. The bank has ${left} more ${left === 1 ? 'day' : 'days'}.` : 'Not late yet. Today is the bank’s last day to return it.'} If it is not back, the ₹${FINE} a day fine starts on ${nice(addDays(due, 1))}.`,
     complain: 'It is late. Write to your bank today and keep the complaint number.',
     bank_has_it: `Your bank has until ${nice(askRbiAfter ?? today)} to reply. After that, go to the RBI Ombudsman.`,
     ombudsman: '30 days have passed. File a free complaint with the RBI Ombudsman.',
@@ -56,7 +57,7 @@ export function assess(c, today = todayIST()) {
   // What is still owed, and what has already come back.
   const owed = (c.returned ? 0 : amount) + (stage === 'closed' ? 0 : fine);
   const got = (c.returned ? amount : 0) + (c.finePaid ? fine : 0);
-  return { due, late, fine, owed, got, stage, next, askRbiAfter };
+  return { due, late, left, fine, owed, got, stage, next, askRbiAfter };
 }
 
 const facts = (c, a) => `Payment: ${rupees(c.amount)}, ${KINDS[c.kind].label}, on ${nice(c.date)}

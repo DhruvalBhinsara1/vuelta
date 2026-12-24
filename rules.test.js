@@ -12,6 +12,12 @@ test('₹100 for each day after the limit, none on the last allowed day', () => 
   assert.equal(assess({ ...base, kind: 'upi_shop' }, '2026-12-24').fine, 700);
 });
 
+test('on the last allowed day it says so, and names the day the fine starts', () => {
+  assert.match(assess({ ...base, date: '2026-12-23' }, '2026-12-24').next, /Today is the bank’s last day.*starts on 25 Dec 2026/);
+  assert.match(assess({ ...base, kind: 'atm', date: '2026-12-23' }, '2026-12-24').next, /4 more days.*starts on 29 Dec 2026/);
+  assert.equal(assess({ ...base, date: '2026-12-23' }, '2026-12-25').fine, 100);
+});
+
 test('the bank gets 30 days before the Ombudsman', () => {
   const c = { ...base, complained: '2026-12-24' };
   assert.equal(assess(c, '2027-01-23').stage, 'bank_has_it');

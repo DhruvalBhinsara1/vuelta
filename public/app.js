@@ -44,7 +44,7 @@ function save(change = {}) {
 }
 function progress(a) {
   const [words, mood, steps] = STATUS[a.stage];
-  const until = a.stage === 'bank_has_it' ? ` by ${nice(a.askRbiAfter)}` : a.stage === 'wait' ? `, until ${nice(a.due)}` : '';
+  const until = a.stage === 'bank_has_it' ? ` by ${nice(a.askRbiAfter)}` : a.stage === 'wait' ? (a.left ? `, until ${nice(a.due)}` : ' until tonight') : '';
   const bars = make('i', {}, ...[1, 2, 3, 4].map((n) => make('u', { className: n <= steps ? 'on' : '' })));
   bars.setAttribute('aria-hidden', 'true');
   return make('em', { className: mood }, words + until, bars);
@@ -102,13 +102,14 @@ function draw() {
   el('sum').hidden = Boolean(problem);
   if (problem) return;
   const a = assess(c);
-  el('who').textContent = { wait: 'Your bank must return', closed: 'You got back' }[a.stage] ?? 'Your bank owes you';
+  el('who').textContent = { wait: 'Your bank must return, no fine yet', closed: 'You got back' }[a.stage] ?? 'Your bank owes you';
   count(a.owed || a.got);
-  const rows = [['Paid', nice(c.date)], ['Had to be back by', nice(a.due)]];
+  const rows = [['Paid', nice(c.date)], [a.stage === 'wait' ? 'Bank’s last day' : 'Had to be back by', a.stage === 'wait' && !a.left ? 'Today' : nice(a.due)]];
   if (c.returned) rows.push(['Came back', nice(c.returned)]); else rows.push(['Payment', rupees(c.amount)]);
   if (a.late) rows.push([`${a.late} ${a.late === 1 ? 'day' : 'days'} late × ₹100`, rupees(a.fine)]);
   if (c.finePaid) rows.push(['Fine received', nice(c.finePaid)]);
   el('lines').replaceChildren(...rows.map(([k, v]) => make('div', {}, make('dt', { textContent: k }), make('dd', { textContent: v }))));
+  el('path').classList.toggle('calm', a.stage === 'wait' || a.stage === 'bank_has_it');
   const at = STEP[a.stage];
   el('path').hidden = at === undefined;
   [...el('path').children].forEach((li, i) => { li.className = i < at ? 'done' : i === at ? 'now' : ''; });
