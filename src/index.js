@@ -92,7 +92,7 @@ async function film(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url);
-    if (pathname === '/film.mp4') return film(request, env);
+    if (/^\/film(-tall)?\.mp4$/.test(pathname)) return film(request, env);
     if (pathname === '/mcp') return createMcpHandler(() => openServer(origin)).fetch(request);
     const [, door, key] = pathname.match(/^\/(mcp|live)\/([0-9a-f]{32})$/) ?? [];
     if (!key) return pathname.startsWith('/mcp') || pathname.startsWith('/live') ? new Response('Not found', { status: 404 }) : Response.redirect(origin, 302);

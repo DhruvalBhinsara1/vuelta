@@ -335,11 +335,23 @@ if (!calm.matches) {
 /* ----- the film: downloaded only when someone presses play ----- */
 const film = el('film'), video = el('video'), play = el('play');
 const label = (words, busy = false) => { play.textContent = words; play.setAttribute('aria-busy', busy); };
+// Phones get the tall film, bigger screens the wide one. Both have the same timing, so turning or resizing midway carries on from the same second.
+const small = matchMedia('(max-width: 600px)');
+const fit = () => {
+  const src = small.matches ? '/film-tall.mp4?v=2' : '/film.mp4?v=2'; // ?v= changes with the film, so nobody is shown a stored old one
+  if (video.getAttribute('src') === src || document.fullscreenElement || video.webkitDisplayingFullscreen) return;
+  const at = video.ended ? 0 : video.currentTime, going = !video.paused;
+  video.src = src; film.classList.remove('on');
+  if (at) video.addEventListener('loadedmetadata', () => { video.currentTime = at; }, { once: true });
+  if (going) video.play().catch(() => {});
+};
+small.onchange = () => { if (video.src) fit(); };
 const toggle = () => {
   if (!video.paused) return video.pause();
+  fit();
   label('Loading', true);
-  // On a phone it fills the screen, sideways where the phone allows it. iPhones do this by themselves.
-  if (innerWidth <= 820) video.requestFullscreen?.().then(() => screen.orientation.lock?.('landscape')).catch(() => {});
+  // On a phone it fills the screen, sideways for the wide film where the phone allows it. iPhones do this by themselves.
+  if (matchMedia('(max-width: 820px), (max-height: 500px)').matches) video.requestFullscreen?.().then(() => small.matches || screen.orientation.lock?.('landscape')).catch(() => {});
   video.play().catch((e) => { if (e.name !== 'AbortError') label('Could not play. Try again'); });
 };
 play.onclick = video.onclick = toggle;

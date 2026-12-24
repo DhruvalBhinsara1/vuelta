@@ -6,7 +6,7 @@ In India, when a payment fails but the money is debited, [RBI rules](https://www
 
 Live: https://vuelta.ai-mcp-server.workers.dev
 
-[![Watch the 58 second film](public/film.jpg)](https://vuelta.ai-mcp-server.workers.dev/#how)
+[![Watch the 76 second film](public/film.jpg)](https://vuelta.ai-mcp-server.workers.dev/#how)
 
 - Days late, fine and total owed, for UPI, IMPS, ATM, online card and card machine payments
 - A ready email to your bank, a calendar reminder for its 30 days, then the RBI Ombudsman complaint
