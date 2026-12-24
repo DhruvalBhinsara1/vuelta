@@ -38,6 +38,13 @@ input:not([type=radio]) { display: block; width: 100%; min-width: 0; min-height:
 .slip { --tooth: 12px; background: var(--paper); padding: 28px 28px 44px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; scroll-margin: 16px; }
 .tag { margin: 0 0 16px; font-weight: 600; font-size: 14px; color: var(--mute); }
 .tag.ai { width: fit-content; padding: 5px 12px; color: var(--paper); background: var(--ink); border-radius: 99px; }
+.ask { margin: 0 0 20px; font: 800 34px/1.05 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.todo { list-style: none; margin: 0 0 20px; padding: 0; border-top: 2px dashed var(--ink); counter-reset: n; }
+.todo li { counter-increment: n; display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+.todo li::before { content: counter(n); flex: none; width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 50%; font-size: 14px; line-height: 24px; text-align: center; }
+.todo .done { color: var(--mute); }
+.todo .done::before { content: ''; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFC400' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 13 5 5 9-11'/%3E%3C/svg%3E") center / 16px no-repeat; }
+#blank .plain { margin-right: 18px; }
 .problem { font-size: 20px; font-weight: 600; margin: 40px 0; }
 .who { margin: 0; font-weight: 600; }
 .owed { font-size: clamp(60px, 7vw, 92px); line-height: 1; font-variant-numeric: tabular-nums; }

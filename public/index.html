@@ -32,9 +32,16 @@
   </div>
 
   <section class="slip" id="slip" aria-live="polite" aria-label="What you are owed">
-    <p class="tag" id="tag">Example</p>
+    <div id="blank">
+      <p class="ask">What does your bank owe you?</p>
+      <ol class="todo" id="todo"><li>Pick how you paid</li><li>Enter the amount</li><li>Enter the date</li></ol>
+      <p>Your bill appears here, with a letter to send to the bank.</p>
+      <p id="mine" hidden><a href="#cases"></a></p>
+      <p><button type="button" class="plain" id="showExample">See an example</button> <a class="plain" href="#ai">Or tell ChatGPT</a></p>
+    </div>
     <p class="problem" id="problem" hidden></p>
-    <div id="sum">
+    <div id="sum" hidden>
+      <p class="tag" id="tag"></p>
       <p class="who" id="who">Your bank owes you</p>
       <p class="owed" id="owed"></p>
       <dl id="lines"></dl>

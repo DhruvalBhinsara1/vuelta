@@ -28,6 +28,11 @@ function open(c) {
   extra = { id: c.id, complained: c.complained, returned: c.returned, finePaid: c.finePaid };
   draw();
 }
+function clear() {
+  form.reset();
+  extra = {}; example = fromAi = false;
+  draw();
+}
 function save(change = {}) {
   extra = { ...extra, ...change, id: extra.id ?? crypto.randomUUID() };
   example = false;
@@ -56,7 +61,7 @@ function store() {
       make('button', { type: 'button', className: 'case', onclick: () => { example = fromAi = false; open(c); el('slip').scrollIntoView({ block: 'center' }); } },
         make('b', { textContent: rupees(c.amount) }), make('span', { textContent: `${KINDS[c.kind].label}, ${nice(c.date)}` }),
         progress(a), make('strong', { textContent: rupees(a.owed || a.got) }, make('small', { textContent: !a.owed ? 'recovered' : c.returned ? 'fine due' : 'due' }))),
-      make('button', { type: 'button', className: 'plain', textContent: 'Delete', ariaLabel: `Delete the ${rupees(c.amount)} case`, onclick: () => { cases = cases.filter((x) => x.id !== c.id); if (extra.id === c.id) extra.id = undefined; tell(c.id, { remove: c.id }); store(); draw(); } }));
+      make('button', { type: 'button', className: 'plain', textContent: 'Delete', ariaLabel: `Delete the ${rupees(c.amount)} case`, onclick: () => { cases = cases.filter((x) => x.id !== c.id); tell(c.id, { remove: c.id }); store(); if (extra.id === c.id) clear(); else draw(); } }));
   }));
 }
 
@@ -86,7 +91,13 @@ function draw() {
   const c = read(), problem = problemWith(c);
   el('tag').textContent = example ? 'Example' : fromAi ? 'From your AI app' : extra.id ? 'Tracking' : 'Your payment';
   el('tag').classList.toggle('ai', fromAi);
-  el('problem').hidden = !problem; el('problem').textContent = problem ?? '';
+  // Until all three answers are in, the bill stays blank and ticks them off.
+  const answers = [c.kind, c.amount, c.date], waiting = answers.some((x) => !x);
+  el('blank').hidden = !waiting;
+  [...el('todo').children].forEach((li, i) => { li.className = answers[i] ? 'done' : ''; });
+  el('mine').hidden = !cases.length;
+  el('mine').firstElementChild.textContent = `See my ${cases.length === 1 ? 'saved case' : cases.length + ' saved cases'}`;
+  el('problem').hidden = !problem || waiting; el('problem').textContent = problem ?? '';
   el('sum').hidden = Boolean(problem);
   if (problem) return;
   const a = assess(c);
@@ -117,6 +128,7 @@ function draw() {
   }[a.stage]();
   if (letter) does.push(button('Copy letter', (e) => copy(e.target, letter), 'button light'));
   if (!extra.id) does.push(button('Track this case', () => save(), 'plain'));
+  does.push(button(example ? 'Clear example' : extra.id ? 'New case' : 'Clear', clear, 'plain'));
   el('actions').replaceChildren(...does);
   el('back').hidden = Boolean(c.returned);
   Object.assign(el('back').elements.returned, { min: c.date, max: today });
@@ -165,7 +177,8 @@ function listen() {
       open(changed);
       el('slip').scrollIntoView({ block: 'start' });
       el('slip').animate?.([{ transform: 'translateY(-14px) rotate(-1.2deg)' }, { transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420, easing: 'cubic-bezier(.23, 1, .32, 1)' });
-    } else if (extra.id && !cases.some((c) => c.id === extra.id)) { extra = {}; fromAi = false; draw(); }
+    } else if (extra.id && !cases.some((c) => c.id === extra.id)) clear();
+    else draw();
   };
 }
 setInterval(() => { if (line?.readyState === 1) line.send('ping'); }, 30000);
@@ -185,13 +198,15 @@ el('connect').firstElementChild.onclick = () => {
 el('copyKey').onclick = (e) => copy(e.target, `${location.origin}/mcp/${key}`);
 el('disconnect').onclick = () => { if (line?.readyState === 1) line.send('{"forget":true}'); }; // the reply to this disconnects us, so we know it was deleted
 
-/* ----- start: a case from an AI link, else the last saved one, else an example ----- */
+/* ----- start: a case from a link, else an empty form ----- */
 function start() {
-  const c = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-  if (c.kind && !problemWith(c)) { example = false; const { id: _, ...clean } = c; open(clean); history.replaceState(null, '', location.pathname); }
-  else if (cases.length) open(cases[0]);
-  else { example = true; open({ kind: 'upi_person', amount: 800, date: addDays(today, -12) }); }
+  const { id: _, ...c } = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  if (!c.kind || problemWith(c)) return clear();
+  example = false;
+  open(c);
+  history.replaceState(null, '', location.pathname);
 }
+el('showExample').onclick = () => { example = true; open({ kind: 'upi_person', amount: 800, date: addDays(today, -12) }); };
 store();
 start();
 listen();
