@@ -15,6 +15,32 @@ el('table').append(...Object.values(KINDS).map((k) => make('tr', {}, make('td', 
 el('rbi').href = RBI; el('scheme').href = SCHEME;
 el('asks').append(...RBI_ASKS.map((x) => make('li', { textContent: x })));
 
+/* ----- small movements: only where something changes, never for people who asked for less motion ----- */
+const EASE = 'cubic-bezier(.23, 1, .32, 1)';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const move = (node, from, duration = 240, delay = 0) => { if (!calm.matches) node?.animate([from, { opacity: 1, transform: 'none' }], { duration, delay, easing: EASE, fill: 'backwards' }); };
+// One black pill that slides to the chosen button.
+function glide(box) {
+  const pill = make('i', { className: 'pill' });
+  box.prepend(pill);
+  const go = () => {
+    const to = box.querySelector(':checked + span')?.parentElement;
+    if (!to?.offsetWidth) { pill.classList.remove('on'); return; }
+    // half a pixel inside the button's own border, so rounding never shows
+    const first = !pill.classList.contains('on');
+    pill.classList.toggle('jump', first); // the first one appears in place instead of flying in from the corner
+    Object.assign(pill.style, { width: to.offsetWidth - 1 + 'px', height: to.offsetHeight - 1 + 'px', transform: `translate(${to.offsetLeft + .5}px, ${to.offsetTop + .5}px)` });
+    if (first) { pill.offsetWidth; pill.classList.remove('jump'); }
+    pill.classList.add('on');
+  };
+  box.addEventListener('change', go);
+  new ResizeObserver(go).observe(box);
+  document.fonts.ready.then(go);
+  return go;
+}
+const glideKinds = glide(el('kinds'));
+glide(document.querySelector('.apps'));
+
 /* ----- the case on screen, and the saved ones ----- */
 const form = el('form');
 let extra = {}; // id, complained, returned: things the form does not show
@@ -50,30 +76,43 @@ function progress(a) {
   bars.setAttribute('aria-hidden', 'true');
   return make('em', { className: mood }, words + until, bars);
 }
+let rows; // what the list looked like before, to see what is new or changed
 function store() {
   try { localStorage.setItem('cases', JSON.stringify(cases)); } catch {}
   el('none').hidden = cases.length > 0;
+  if (rows && el('badge').textContent !== String(cases.length)) move(el('badge'), { transform: 'scale(1.5)' }, 300);
   el('badge').hidden = !cases.length; el('badge').textContent = cases.length;
   el('total').hidden = !cases.length;
   const sum = (what) => cases.reduce((n, c) => n + assess(c)[what], 0);
   el('total').textContent = [sum('owed') || !sum('got') ? `${rupees(sum('owed'))} to get back` : '', sum('got') ? `${rupees(sum('got'))} recovered` : ''].filter(Boolean).join(', ');
+  const tops = new Map([...el('list').children].map((li) => [li.dataset.id, li.offsetTop]));
   el('list').replaceChildren(...cases.map((c) => {
     const a = assess(c);
-    return make('li', {},
+    const li = make('li', {},
       make('button', { type: 'button', className: 'case', onclick: () => { example = fromAi = false; open(c); el('slip').scrollIntoView({ block: 'center' }); } },
         make('b', { textContent: rupees(c.amount) }), make('span', { textContent: `${KINDS[c.kind].label}, ${nice(c.date)}` }),
         progress(a), make('strong', { textContent: rupees(a.owed || a.got) }, make('small', { textContent: !a.owed ? 'recovered' : c.returned ? 'fine due' : 'due' }))),
       make('button', { type: 'button', className: 'plain', textContent: 'Delete', ariaLabel: `Delete the ${rupees(c.amount)} case`, onclick: () => { cases = cases.filter((x) => x.id !== c.id); tell(c.id, { remove: c.id }); store(); if (extra.id === c.id) clear(); else draw(); } }));
+    li.dataset.id = c.id;
+    return li;
   }));
+  const before = rows;
+  rows = new Map(cases.map((c) => [c.id, assess(c).stage]));
+  if (before) for (const li of el('list').children) {
+    const { id } = li.dataset, by = tops.get(id) - li.offsetTop;
+    if (!before.has(id)) move(li, { opacity: 0, transform: 'translateY(-10px)' });
+    else if (by) move(li, { transform: `translateY(${by}px)` }, 280);
+    if (before.get(id) !== rows.get(id)) li.querySelectorAll('.on').forEach((u, i) => move(u, { transform: 'scaleX(0)' }, 260, 80 + i * 70));
+  }
 }
 
 /* ----- the slip ----- */
-let shown = 0, frame;
+let shown = 0, frame, stage;
 function count(to) {
   cancelAnimationFrame(frame);
   const from = shown, start = performance.now();
   shown = to;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el('owed').textContent = rupees(to); return; }
+  if (calm.matches) { el('owed').textContent = rupees(to); return; }
   const tick = (now) => {
     const t = Math.min(1, (now - start) / 700);
     el('owed').textContent = rupees(t === 1 ? to : Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
@@ -84,13 +123,19 @@ function count(to) {
 const link = (text, href, className = 'button') => make('a', { className, href, textContent: text, ...(href.startsWith('http') && { target: '_blank', rel: 'noopener' }) });
 const button = (text, onclick, className = 'button') => make('button', { type: 'button', className, textContent: text, onclick });
 async function copy(node, text) {
+  if (node.dataset.busy) return; // a second press would remember "Copied" as the label
   const label = node.textContent;
-  try { await navigator.clipboard.writeText(text); node.textContent = 'Copied'; } catch { node.textContent = 'Could not copy'; }
-  setTimeout(() => { node.textContent = label; }, 1800);
+  node.dataset.busy = 1; node.style.minWidth = node.offsetWidth + 'px'; // the button keeps its size
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch { ok = false; }
+  const say = (words, tick) => { node.textContent = words; node.classList.toggle('copied', tick); };
+  say(ok ? 'Copied' : 'Could not copy', ok);
+  setTimeout(() => { say(label, false); node.style.minWidth = ''; delete node.dataset.busy; }, 1800);
 }
 
 function draw() {
   const c = read(), problem = problemWith(c);
+  glideKinds();
   el('tag').textContent = example ? 'Example' : fromAi ? 'From your AI app' : extra.id ? 'Tracking' : 'Your payment';
   el('tag').classList.toggle('ai', fromAi);
   // Until all three answers are in, the bill stays blank and ticks them off.
@@ -101,7 +146,7 @@ function draw() {
   el('mine').firstElementChild.textContent = `See my ${cases.length === 1 ? 'saved case' : cases.length + ' saved cases'}`;
   el('problem').hidden = !problem || waiting; el('problem').textContent = problem ?? '';
   el('sum').hidden = Boolean(problem);
-  if (problem) return;
+  if (problem) { stage = null; return; }
   const a = assess(c);
   el('who').textContent = { wait: 'Your bank must return, no fine yet', closed: 'You got back' }[a.stage] ?? 'Your bank owes you';
   count(a.owed || a.got);
@@ -135,6 +180,8 @@ function draw() {
   if (!extra.id) does.push(button('Track this case', () => save(), 'plain'));
   does.push(button(example ? 'Clear example' : extra.id ? 'New case' : 'Clear', clear, 'plain'));
   el('actions').replaceChildren(...does);
+  if (stage && stage !== a.stage) { move(el('next'), { opacity: 0, transform: 'translateY(8px)' }); move(el('actions'), { opacity: 0, transform: 'translateY(8px)' }, 240, 60); }
+  stage = a.stage;
   el('asksBox').hidden = !rbi;
   const dates = el('dates').elements;
   for (const f of EXTRA) {
@@ -202,7 +249,7 @@ function listen() {
       example = false; fromAi = true;
       open(changed);
       el('slip').scrollIntoView({ block: 'start' });
-      el('slip').animate?.([{ transform: 'translateY(-14px) rotate(-1.2deg)' }, { transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+      el('slip').animate?.([{ transform: 'translateY(-14px) rotate(-1.2deg)' }, { transform: 'none' }], { duration: calm.matches ? 0 : 420, easing: 'cubic-bezier(.23, 1, .32, 1)' });
     } else if (extra.id && !cases.some((c) => c.id === extra.id)) clear();
     else draw();
   };
@@ -242,6 +289,12 @@ moved();
 const links = new Map([...document.querySelectorAll('.top [href^="#"]')].map((a) => [a.hash.slice(1), a]));
 const seen = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) links.get(target.id).toggleAttribute('data-here', isIntersecting); }, { rootMargin: '-45% 0px -50%' });
 for (const id of links.keys()) seen.observe(el(id));
+
+// The example sentences arrive like chat messages, once.
+if (!calm.matches) {
+  const said = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) if (isIntersecting) { target.classList.remove('unsaid'); said.unobserve(target); } }, { rootMargin: '0px 0px -12%' });
+  for (const li of document.querySelectorAll('.talk li')) { li.classList.add('unsaid'); said.observe(li); }
+}
 
 el('showExample').onclick = () => { example = true; open({ kind: 'upi_person', amount: 800, date: addDays(todayIST(), -12) }); };
 day = form.elements.date.max = todayIST();
