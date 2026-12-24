@@ -6,7 +6,7 @@ const today = todayIST();
 // Words, colour and how many of the 4 steps are behind us.
 const STATUS = {
   wait: ['Bank still has time', 'waiting', 1], complain: ['Write to your bank', 'act', 2], bank_has_it: ['Waiting for bank’s reply', 'waiting', 3],
-  ombudsman: ['Complain to RBI', 'act', 4], check_fine: ['Money back, fine pending', 'back', 4], closed: ['Done', 'back', 4],
+  ombudsman: ['Complain to RBI', 'act', 4], check_fine: ['Money back, fine pending', 'back', 3], closed: ['Settled', 'back', 4],
 };
 const STEP = { wait: 0, complain: 1, bank_has_it: 2, ombudsman: 3 };
 
@@ -25,7 +25,7 @@ const read = () => ({ ...Object.fromEntries([...new FormData(form)].map(([k, v])
 function open(c) {
   for (const name of ['amount', 'date', 'bank', 'ref']) form.elements[name].value = c[name] ?? '';
   form.elements.kind.value = c.kind;
-  extra = { id: c.id, complained: c.complained, returned: c.returned };
+  extra = { id: c.id, complained: c.complained, returned: c.returned, finePaid: c.finePaid };
   draw();
 }
 function save(change = {}) {
@@ -33,7 +33,7 @@ function save(change = {}) {
   example = false;
   const c = read();
   cases = [c, ...cases.filter((x) => x.id !== c.id)];
-  tell(c.id, { save: { complained: '', returned: '', ...JSON.parse(JSON.stringify(c)) } });
+  tell(c.id, { save: { complained: '', returned: '', finePaid: '', ...JSON.parse(JSON.stringify(c)) } });
   store();
   draw();
 }
@@ -48,13 +48,14 @@ function store() {
   try { localStorage.setItem('cases', JSON.stringify(cases)); } catch {}
   el('none').hidden = cases.length > 0;
   el('total').hidden = !cases.length;
-  el('total').textContent = rupees(cases.reduce((n, c) => n + assess(c).owed, 0)) + ' to get back';
+  const sum = (what) => cases.reduce((n, c) => n + assess(c)[what], 0);
+  el('total').textContent = [sum('owed') || !sum('got') ? `${rupees(sum('owed'))} to get back` : '', sum('got') ? `${rupees(sum('got'))} recovered` : ''].filter(Boolean).join(', ');
   el('list').replaceChildren(...cases.map((c) => {
     const a = assess(c);
     return make('li', {},
       make('button', { type: 'button', className: 'case', onclick: () => { example = fromAi = false; open(c); el('slip').scrollIntoView({ block: 'center' }); } },
         make('b', { textContent: rupees(c.amount) }), make('span', { textContent: `${KINDS[c.kind].label}, ${nice(c.date)}` }),
-        progress(a), make('strong', { textContent: a.owed ? rupees(a.owed) : 'Nothing' }, make('small', { textContent: c.returned && a.owed ? 'fine due' : 'due' }))),
+        progress(a), make('strong', { textContent: rupees(a.owed || a.got) }, make('small', { textContent: !a.owed ? 'recovered' : c.returned ? 'fine due' : 'due' }))),
       make('button', { type: 'button', className: 'plain', textContent: 'Delete', ariaLabel: `Delete the ${rupees(c.amount)} case`, onclick: () => { cases = cases.filter((x) => x.id !== c.id); if (extra.id === c.id) extra.id = undefined; tell(c.id, { remove: c.id }); store(); draw(); } }));
   }));
 }
@@ -89,18 +90,19 @@ function draw() {
   el('sum').hidden = Boolean(problem);
   if (problem) return;
   const a = assess(c);
-  el('who').textContent = { wait: 'Your bank must return', closed: 'Fine due' }[a.stage] ?? 'Your bank owes you';
-  count(a.owed);
+  el('who').textContent = { wait: 'Your bank must return', closed: 'You got back' }[a.stage] ?? 'Your bank owes you';
+  count(a.owed || a.got);
   const rows = [['Paid', nice(c.date)], ['Had to be back by', nice(a.due)]];
   if (c.returned) rows.push(['Came back', nice(c.returned)]); else rows.push(['Payment', rupees(c.amount)]);
   if (a.late) rows.push([`${a.late} ${a.late === 1 ? 'day' : 'days'} late × ₹100`, rupees(a.fine)]);
+  if (c.finePaid) rows.push(['Fine received', nice(c.finePaid)]);
   el('lines').replaceChildren(...rows.map(([k, v]) => make('div', {}, make('dt', { textContent: k }), make('dd', { textContent: v }))));
   const at = STEP[a.stage];
   el('path').hidden = at === undefined;
   [...el('path').children].forEach((li, i) => { li.className = i < at ? 'done' : i === at ? 'now' : ''; });
   el('next').textContent = a.next;
 
-  const rbi = a.stage === 'ombudsman', mail = a.late ? bankLetter(c) : null;
+  const rbi = a.stage === 'ombudsman', mail = a.late && a.stage !== 'closed' ? bankLetter(c) : null;
   const letter = rbi ? ombudsmanText(c) : mail?.body;
   el('letterBox').hidden = !letter;
   el('letter').value = letter ?? '';
@@ -110,7 +112,7 @@ function draw() {
     complain: () => [link('Email my bank', mailLink(mail)), button('I sent it', () => save({ complained: today }), 'button light')],
     bank_has_it: () => [remind(addDays(a.askRbiAfter, 1), 'Vuelta: has the bank paid?')],
     ombudsman: () => [link('File with RBI', OMBUDSMAN)],
-    check_fine: () => [link('Ask bank for the fine', mailLink(mail ?? {}))],
+    check_fine: () => [link('Ask bank for the fine', mailLink(mail ?? {})), button('I got the fine', () => save({ finePaid: today }), 'button light')],
     closed: () => [],
   }[a.stage]();
   if (letter) does.push(button('Copy letter', (e) => copy(e.target, letter), 'button light'));

@@ -24,6 +24,14 @@ test('returned money: only the fine is left, and it stops growing', () => {
   assert.equal(assess({ ...base, returned: '2026-12-13' }, '2027-03-01').stage, 'closed');
 });
 
+test('once the fine arrives too, the case is settled', () => {
+  const a = assess({ ...base, returned: '2026-12-24', finePaid: '2026-12-26' }, '2027-03-01');
+  assert.deepEqual([a.stage, a.owed, a.got], ['closed', 0, 1900]);
+  assert.match(a.next, /₹800 and the ₹1,100 fine/);
+  assert.equal(assess({ ...base, returned: '2026-12-24' }, '2026-12-24').got, 800);
+  assert.match(problemWith({ ...base, finePaid: '2026-12-20' }, '2026-12-24'), /came back first/);
+});
+
 test('bad input is refused', () => {
   const bad = (change) => problemWith({ ...base, ...change }, '2026-12-24');
   assert.equal(bad({}), null);

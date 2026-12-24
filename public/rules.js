@@ -21,14 +21,15 @@ export const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
 export const nice = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '') && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
 
-export function problemWith({ kind, amount, date, complained, returned }, today = todayIST()) {
+export function problemWith({ kind, amount, date, complained, returned, finePaid }, today = todayIST()) {
   if (!Object.hasOwn(KINDS, kind ?? '')) return 'Choose how you paid.';
   if (!(Number(amount) > 0 && Number(amount) <= 1e7)) return 'Enter the amount that was debited.';
   if (!isDate(date)) return 'Enter the date of the payment.';
   if (date > today) return 'The payment date is in the future.';
   if (date < START) return 'This rule covers payments from 15 October 2019.';
-  for (const [d, name] of [[complained, 'complaint'], [returned, 'return']])
+  for (const [d, name] of [[complained, 'complaint'], [returned, 'return'], [finePaid, 'compensation']])
     if (d && (!isDate(d) || d < date || d > today)) return `Check the ${name} date.`;
+  if (finePaid && !returned) return 'Say when the payment itself came back first.';
   return null;
 }
 
@@ -40,7 +41,7 @@ export function assess(c, today = todayIST()) {
   const late = Math.max(0, between(due, c.returned || today));
   const fine = late * FINE;
   const askRbiAfter = c.complained ? addDays(c.complained, 30) : null;
-  const stage = c.returned ? (late ? 'check_fine' : 'closed')
+  const stage = c.returned ? (late && !c.finePaid ? 'check_fine' : 'closed')
     : !late ? 'wait'
     : !c.complained ? 'complain'
     : today <= askRbiAfter ? 'bank_has_it' : 'ombudsman';
@@ -50,9 +51,12 @@ export function assess(c, today = todayIST()) {
     bank_has_it: `Your bank has until ${nice(askRbiAfter ?? today)} to reply. After that, go to the RBI Ombudsman.`,
     ombudsman: '30 days have passed. File a free complaint with the RBI Ombudsman.',
     check_fine: `It came back ${late} ${late === 1 ? 'day' : 'days'} late. Check your statement for a separate credit of ${rupees(fine)}. If it is missing, write to your bank.`,
-    closed: 'It came back in time, so no fine is due.',
+    closed: c.finePaid ? `Settled. You got back ${rupees(amount)} and the ${rupees(fine)} fine.` : 'It came back in time, so no fine is due.',
   }[stage];
-  return { due, late, fine, owed: c.returned ? fine : amount + fine, stage, next, askRbiAfter };
+  // What is still owed, and what has already come back.
+  const owed = (c.returned ? 0 : amount) + (stage === 'closed' ? 0 : fine);
+  const got = (c.returned ? amount : 0) + (c.finePaid ? fine : 0);
+  return { due, late, fine, owed, got, stage, next, askRbiAfter };
 }
 
 const facts = (c, a) => `Payment: ${rupees(c.amount)}, ${KINDS[c.kind].label}, on ${nice(c.date)}

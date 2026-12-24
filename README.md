@@ -27,7 +27,7 @@ flowchart LR
 |---|---|
 | `add_case` | saves a failed payment and shows it on the website |
 | `my_cases` | lists cases and the total due |
-| `update_case` | "I complained today", "the money came back" |
+| `update_case` | "I complained today", "the money came back", "I got the compensation" |
 | `write_letter` | letter to the bank, or to the RBI Ombudsman after 30 days |
 | `delete_case` | deletes a case |
 

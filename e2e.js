@@ -44,6 +44,10 @@ assert.equal((await mine.ask('update_case', { id: added.id, complained_days_ago:
 assert.match((await mine.ask('write_letter', { id: added.id })).body, /₹1,100 as of today/);
 assert.ok((await mine.ask('update_case', { id: added.id, returned_days_ago: 30 })).problem); // before it was paid
 assert.ok((await mine.ask('update_case', { id: 'nope', amount: 5 })).problem);
+const other = await mine.ask('add_case', { kind: 'upi_person', amount: 800, days_ago: 12 }); // "I got the money and the compensation"
+const settled = (await mine.ask('update_case', { id: other.id, returned_days_ago: 0, compensation_days_ago: 0 })).status;
+assert.deepEqual([settled.stage, settled.owed, settled.got], ['closed', 0, 1900]);
+await mine.ask('delete_case', { id: other.id });
 site.send(JSON.stringify({ save: { id: 'x', kind: '__proto__', amount: 1, date: '2026-12-01' } })); // junk is ignored
 site.send(JSON.stringify({ save: { id: added.id, complained: '' } })); // the website can clear a field
 await until((n) => n.by === 'site' && !n.cases[0].complained);

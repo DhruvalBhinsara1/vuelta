@@ -16,7 +16,7 @@ const details = {
 const letterFor = (c) => {
   const a = assess(c);
   if (a.stage === 'ombudsman') return { complaint: ombudsmanText(c), file_at: OMBUDSMAN, helpline: '14448' };
-  if (!a.late) return { note: a.next };
+  if (!a.late || a.stage === 'closed') return { note: a.next };
   const mail = bankLetter(c);
   return { ...mail, open_email: mailLink(mail), note: "Send it to the grievance email on the bank's own website." };
 };
@@ -36,14 +36,14 @@ function boardServer(board) {
     annotations: { ...quiet, readOnlyHint: false },
   }, async (input) => saved(await board.save(when(input), 'ai')));
   server.registerTool('my_cases', { description: 'All saved failed payments with what is due and the next step.', inputSchema: z.object({}), annotations: { ...quiet, readOnlyHint: true } },
-    async () => { const cases = (await board.list()).map(show); return text({ today: todayIST(), total_due: cases.reduce((n, c) => n + c.status.owed, 0), cases }); });
+    async () => { const cases = (await board.list()).map(show); return text({ today: todayIST(), total_due: cases.reduce((n, c) => n + c.status.owed, 0), total_recovered: cases.reduce((n, c) => n + c.status.got, 0), cases }); });
   server.registerTool('update_case', {
-    description: 'Change a saved case. Use it when they say they complained to the bank (complained_days_ago, 0 = today) or the money came back (returned_days_ago). Get the id from my_cases.',
+    description: 'Change a saved case. Use it when they say they complained to the bank (complained_days_ago, 0 = today) the money came back (returned_days_ago), or the ₹100 a day fine, also called compensation, arrived too (compensation_days_ago). "I got everything" means both. Get the id from my_cases.',
     inputSchema: z.object({ id: line, kind: details.kind.optional(), amount: details.amount.optional(), bank: details.bank, ref: details.ref, date: day.optional(),
-      complained_days_ago: z.number().int().min(0).max(3000).optional(), returned_days_ago: z.number().int().min(0).max(3000).optional() }),
+      complained_days_ago: z.number().int().min(0).max(3000).optional(), returned_days_ago: z.number().int().min(0).max(3000).optional(), compensation_days_ago: z.number().int().min(0).max(3000).optional() }),
     annotations: { ...quiet, readOnlyHint: false },
-  }, async ({ complained_days_ago: told, returned_days_ago: back, ...rest }) => saved(await board.save({ ...rest,
-    ...(told !== undefined && { complained: addDays(todayIST(), -told) }), ...(back !== undefined && { returned: addDays(todayIST(), -back) }) }, 'ai')));
+  }, async ({ complained_days_ago: told, returned_days_ago: back, compensation_days_ago: paid, ...rest }) => saved(await board.save({ ...rest,
+    ...(told !== undefined && { complained: addDays(todayIST(), -told) }), ...(back !== undefined && { returned: addDays(todayIST(), -back) }), ...(paid !== undefined && { finePaid: addDays(todayIST(), -paid) }) }, 'ai')));
   server.registerTool('write_letter', { description: 'The letter for a saved case: to the bank, or to the RBI Ombudsman once 30 days have passed. The user sends it; the website also has an Email button.', inputSchema: z.object({ id: line }), annotations: { ...quiet, readOnlyHint: true } },
     async ({ id }) => { const c = (await board.list()).find((x) => x.id === id); return text(c ? letterFor(c) : { problem: 'No case with that id. Look at my_cases.' }); });
   server.registerTool('delete_case', { description: 'Delete a saved case for good. Only when the user asks.', inputSchema: z.object({ id: line }), annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } },
