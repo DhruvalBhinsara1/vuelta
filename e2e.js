@@ -66,5 +66,6 @@ site.send(JSON.stringify({ forget: true }));
 await until((n) => n.forgotten);
 assert.equal((await mine.ask('my_cases')).cases.length, 0);
 site.close(); await mine.ai.close(); await stranger.ai.close();
+assert.equal((await fetch(new URL('/no-such-page', url))).status, 404);
 for (const bad of ['/mcp/short', '/live/' + 'z'.repeat(32), '/mcp/']) assert.equal((await fetch(new URL(bad, url), { method: 'POST' })).status, 404, bad);
 console.log(`OK: ₹${found.owed}; the website heard the AI after ${Math.round(heard.at - asked)} ms`);
