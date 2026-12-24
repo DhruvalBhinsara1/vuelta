@@ -71,7 +71,9 @@ textarea { width: 100%; margin-top: 8px; padding: 14px; font: 14px/1.5 Figtree, 
 .block p, .block ol { max-width: 42rem; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; }
 .head p { margin: 0 0 20px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-#connected ol { padding-left: 24px; } #connected li { margin-bottom: 14px; padding-left: 6px; }
+.how { display: none; margin-top: 22px; }
+#connected:has([value=chatgpt]:checked) [data-app=chatgpt], #connected:has([value=claude]:checked) [data-app=claude], #connected:has([value=gemini]:checked) [data-app=gemini], #connected:has([value=other]:checked) [data-app=other] { display: block; }
+#connected ol { padding-left: 24px; margin: 0; } #connected li { margin-bottom: 14px; padding-left: 6px; }
 .down { align-self: center; font-size: 14px; font-weight: 600; color: var(--late); }
 #list { list-style: none; margin: 0; padding: 0; }
 #list li { display: flex; gap: 16px; align-items: center; border-bottom: 1px solid var(--line); }

@@ -195,7 +195,9 @@ el('connect').firstElementChild.onclick = () => {
   for (const c of cases) unsent.set(c.id, { save: c });
   listen();
 };
-el('copyKey').onclick = (e) => copy(e.target, `${location.origin}/mcp/${key}`);
+const address = () => `${location.origin}/mcp/${key}`;
+el('copyKey').onclick = (e) => copy(e.target, address());
+el('copyClaude').onclick = (e) => copy(e.target, `claude mcp add --scope user --transport http vuelta ${address()}`);
 el('disconnect').onclick = () => { if (line?.readyState === 1) line.send('{"forget":true}'); }; // the reply to this disconnects us, so we know it was deleted
 
 /* ----- start: a case from a link, else an empty form ----- */

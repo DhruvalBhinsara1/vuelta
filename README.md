@@ -10,17 +10,17 @@ Live: https://vuelta.ai-mcp-server.workers.dev
 - A ready email to your bank, a calendar reminder for its 30 days, then the RBI Ombudsman complaint
 - No login. Cases stay in your browser unless you connect an AI app.
 
-## Tell ChatGPT, see it on the website
+## Tell your AI, see it on the website
 
 1. On the website press **Connect my AI app** and copy your private address.
-2. Add it in ChatGPT or Claude as a custom MCP server, with no authentication.
+2. Add it in ChatGPT, Claude, Google Antigravity or any app that supports remote MCP servers, with no authentication. The website shows the steps for each.
 3. Say *"₹800 UPI to a friend failed 12 days ago and never came back."*
 
 The case appears on the open website at once, with the amount due.
 
 ```mermaid
 flowchart LR
-  You -- talk --> AI[ChatGPT] -- MCP --> B[(Your private board)] -- live --> W[Website]
+  You -- talk --> AI[Your AI app] -- MCP --> B[(Your private board)] -- live --> W[Website]
 ```
 
 | Tool | Does |
