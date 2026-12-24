@@ -74,9 +74,25 @@ function openServer(site) {
   return server;
 }
 
+// Safari plays a video only from a server that can send parts of it, which static files here cannot.
+async function film(request, env) {
+  const whole = await env.ASSETS.fetch(new Request(request.url));
+  if (whole.status !== 200) return whole;
+  const headers = new Headers(whole.headers);
+  headers.set('accept-ranges', 'bytes'); headers.set('cache-control', 'public, max-age=86400');
+  const [, a, b] = request.headers.get('range')?.match(/^bytes=(\d*)-(\d*)$/) ?? [];
+  if (request.method === 'HEAD') return new Response(null, { headers });
+  if (a === undefined || (!a && !b)) return new Response(whole.body, { headers });
+  const file = await whole.arrayBuffer(), end = a && b ? Math.min(Number(b), file.byteLength - 1) : file.byteLength - 1, start = a ? Number(a) : Math.max(0, file.byteLength - Number(b));
+  if (start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${file.byteLength}` } });
+  headers.set('content-range', `bytes ${start}-${end}/${file.byteLength}`); headers.set('content-length', String(end - start + 1));
+  return new Response(file.slice(start, end + 1), { status: 206, headers });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url);
+    if (pathname === '/film.mp4') return film(request, env);
     if (pathname === '/mcp') return createMcpHandler(() => openServer(origin)).fetch(request);
     const [, door, key] = pathname.match(/^\/(mcp|live)\/([0-9a-f]{32})$/) ?? [];
     if (!key) return pathname.startsWith('/mcp') || pathname.startsWith('/live') ? new Response('Not found', { status: 404 }) : Response.redirect(origin, 302);

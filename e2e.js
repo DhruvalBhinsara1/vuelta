@@ -9,6 +9,9 @@ for (const path of ['/', '/app.js', '/rules.js', '/style.css', '/icon.svg']) {
   assert.equal(res.status, 200, path);
   assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/, path);
 }
+// iPhones ask for the film in parts
+const part = await fetch(new URL('/film.mp4', url), { headers: { range: 'bytes=100-199' } });
+assert.deepEqual([part.status, (await part.arrayBuffer()).byteLength, /^bytes 100-199\/\d{6,}$/.test(part.headers.get('content-range'))], [206, 100, true]);
 const client = new Client({ name: 'test', version: '1.0.0' });
 await client.connect(new StreamableHTTPClientTransport(url));
 assert.deepEqual((await client.listTools()).tools.map((t) => t.name), ['check_failed_payment', 'write_bank_complaint', 'write_ombudsman_complaint']);

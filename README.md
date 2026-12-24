@@ -6,6 +6,8 @@ In India, when a payment fails but the money is debited, [RBI rules](https://www
 
 Live: https://vuelta.ai-mcp-server.workers.dev
 
+[![Watch the 58 second film](public/film.jpg)](https://vuelta.ai-mcp-server.workers.dev/#how)
+
 - Days late, fine and total owed, for UPI, IMPS, ATM, online card and card machine payments
 - A ready email to your bank, a calendar reminder for its 30 days, then the RBI Ombudsman complaint
 - The last day to go to RBI: the [2026 Ombudsman scheme](https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/RBIOS01072026.pdf) allows 90 days after the bank's 30, or after its last message

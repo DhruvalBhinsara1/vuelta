@@ -131,6 +131,14 @@ th, td { padding: 14px 16px 14px 0; text-align: left; border-bottom: 1px solid v
 th { border-bottom: 2px solid var(--ink); vertical-align: bottom; }
 td:last-child { white-space: nowrap; }
 .warn { padding: 18px 20px; background: #fdecea; border-radius: 10px; }
+/* the film: a picture until someone presses play, and no player bar */
+.film { position: relative; margin-top: 24px; aspect-ratio: 16 / 9; overflow: hidden; background: #a9c4bd; border-radius: 20px; }
+.film img, .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film video { opacity: 0; cursor: pointer; } .film.on video { opacity: 1; }
+.film .button { position: absolute; left: 28px; bottom: 28px; min-height: 56px; padding: 14px 26px; font-size: 18px; transition: opacity 160ms ease, transform 140ms var(--ease), background-color 160ms ease; }
+.film .button:not([aria-busy=true])::before { content: ''; display: inline-block; margin-right: 12px; border: solid transparent; border-width: 8px 0 8px 14px; border-left-color: currentColor; vertical-align: -1px; }
+.film.playing .button:not(:focus-visible, [aria-busy=true]) { opacity: 0; pointer-events: none; }
+.film.playing .button:not([aria-busy=true])::before { width: 5px; height: 15px; border: solid currentColor; border-width: 0 5px; box-sizing: content-box; }
 /* the end of the bill: same torn edge, upside down */
 .foot { --tooth: 12px; position: relative; margin-top: -12px; /* the teeth bite into the white */ padding: 60px 0 36px; background: var(--sun); mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%; }
 .foot .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 40px 44px; align-items: start; }
@@ -180,6 +188,7 @@ td:last-child { white-space: nowrap; }
   .talk li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 20px 0 !important; }
   .talk code { justify-self: start; }
 }
+@media (max-width: 600px) { .film { margin-inline: -20px; border-radius: 0; } .film .button { left: 20px; bottom: 16px; min-height: 46px; padding: 9px 18px; font-size: 16px; } }
 @media (max-width: 420px) { #dates { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 360px) { .two { grid-template-columns: minmax(0, 1fr); } .brand { font-size: 25px; gap: 7px; } .brand svg { width: 27px; } }
 @media (max-width: 480px) {

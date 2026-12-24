@@ -332,11 +332,29 @@ if (!calm.matches) {
   for (const li of document.querySelectorAll('.talk li')) { li.classList.add('unsaid'); said.observe(li); }
 }
 
+/* ----- the film: downloaded only when someone presses play ----- */
+const film = el('film'), video = el('video'), play = el('play');
+const label = (words, busy = false) => { play.textContent = words; play.setAttribute('aria-busy', busy); };
+const toggle = () => {
+  if (!video.paused) return video.pause();
+  label('Loading', true);
+  // On a phone it fills the screen, sideways where the phone allows it. iPhones do this by themselves.
+  if (innerWidth <= 820) video.requestFullscreen?.().then(() => screen.orientation.lock?.('landscape')).catch(() => {});
+  video.play().catch((e) => { if (e.name !== 'AbortError') label('Could not play. Try again'); });
+};
+play.onclick = video.onclick = toggle;
+video.onplaying = () => { film.classList.add('on', 'playing'); label('Pause'); };
+video.onwaiting = () => label('Loading', true);
+video.onpause = () => { film.classList.remove('playing'); label('Carry on'); };
+video.onended = () => { film.classList.remove('on', 'playing'); label('Watch again'); if (document.fullscreenElement) document.exitFullscreen(); else video.webkitExitFullscreen?.(); };
+video.onerror = () => label('Could not play. Try again');
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) video.pause(); });
+
 el('showExample').onclick = () => { example = true; open({ kind: 'upi_person', amount: 800, date: addDays(todayIST(), -12) }); };
 day = form.elements.date.max = todayIST();
 store();
 start();
 listen();
-for (const b of document.querySelectorAll('#showExample, #connect button')) b.disabled = false;
+for (const b of document.querySelectorAll('#showExample, #connect button, #play')) b.disabled = false;
 el('loading').remove();
 addEventListener('hashchange', () => { if (location.hash.includes('kind=')) start(); });
