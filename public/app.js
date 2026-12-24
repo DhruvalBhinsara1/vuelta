@@ -1,18 +1,19 @@
-import { KINDS, RBI, OMBUDSMAN, addDays, todayIST, rupees, nice, problemWith, assess, bankLetter, ombudsmanText, mailLink, calendarLink } from './rules.js';
+import { KINDS, RBI, OMBUDSMAN, SCHEME, RBI_ASKS, addDays, todayIST, rupees, nice, problemWith, assess, bankLetter, ombudsmanText, mailLink, calendarLink } from './rules.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
-const today = todayIST();
+const EXTRA = ['complained', 'complaintNo', 'replied', 'returned', 'finePaid'];
 // Words, colour and how many of the 4 steps are behind us.
 const STATUS = {
   wait: ['Bank still has time', 'waiting', 1], complain: ['Write to your bank', 'act', 2], bank_has_it: ['Waiting for bank’s reply', 'waiting', 3],
-  ombudsman: ['Complain to RBI', 'act', 4], check_fine: ['Money back, fine pending', 'back', 3], closed: ['Settled', 'back', 4],
+  ombudsman: ['Complain to RBI', 'act', 4], rbi_late: ['RBI’s time is over', 'act', 4], check_fine: ['Money back, fine pending', 'back', 3], closed: ['Settled', 'back', 4],
 };
-const STEP = { wait: 0, complain: 1, bank_has_it: 2, ombudsman: 3 };
+const STEP = { wait: 0, complain: 1, bank_has_it: 2, ombudsman: 3, rbi_late: 3 };
 
 el('kinds').append(...Object.entries(KINDS).map(([key, k]) => make('label', {}, make('input', { type: 'radio', name: 'kind', value: key }), make('span', { textContent: k.label }))));
 el('table').append(...Object.values(KINDS).map((k) => make('tr', {}, make('td', { textContent: k.label }), make('td', { textContent: k.days === 1 ? '1 day' : `${k.days} days` }), make('td', { textContent: '₹100 a day' }))));
-el('rbi').href = RBI;
+el('rbi').href = RBI; el('scheme').href = SCHEME;
+el('asks').append(...RBI_ASKS.map((x) => make('li', { textContent: x })));
 
 /* ----- the case on screen, and the saved ones ----- */
 const form = el('form');
@@ -25,7 +26,7 @@ const read = () => ({ ...Object.fromEntries([...new FormData(form)].map(([k, v])
 function open(c) {
   for (const name of ['amount', 'date', 'bank', 'ref']) form.elements[name].value = c[name] ?? '';
   form.elements.kind.value = c.kind;
-  extra = { id: c.id, complained: c.complained, returned: c.returned, finePaid: c.finePaid };
+  extra = Object.fromEntries(['id', ...EXTRA].map((f) => [f, c[f]]));
   draw();
 }
 function clear() {
@@ -38,13 +39,13 @@ function save(change = {}) {
   example = false;
   const c = read();
   cases = [c, ...cases.filter((x) => x.id !== c.id)];
-  tell(c.id, { save: { complained: '', returned: '', finePaid: '', ...JSON.parse(JSON.stringify(c)) } });
+  tell(c.id, { save: { ...Object.fromEntries(EXTRA.map((f) => [f, ''])), ...JSON.parse(JSON.stringify(c)) } });
   store();
   draw();
 }
 function progress(a) {
   const [words, mood, steps] = STATUS[a.stage];
-  const until = a.stage === 'bank_has_it' ? ` by ${nice(a.askRbiAfter)}` : a.stage === 'wait' ? (a.left ? `, until ${nice(a.due)}` : ' until tonight') : '';
+  const until = a.stage === 'bank_has_it' ? ` by ${nice(a.askRbiAfter)}` : a.stage === 'ombudsman' ? ` by ${nice(a.fileBy)}` : a.stage === 'wait' ? (a.left ? `, until ${nice(a.due)}` : ' until tonight') : '';
   const bars = make('i', {}, ...[1, 2, 3, 4].map((n) => make('u', { className: n <= steps ? 'on' : '' })));
   bars.setAttribute('aria-hidden', 'true');
   return make('em', { className: mood }, words + until, bars);
@@ -107,6 +108,7 @@ function draw() {
   const rows = [['Paid', nice(c.date)], [a.stage === 'wait' ? 'Bank’s last day' : 'Had to be back by', a.stage === 'wait' && !a.left ? 'Today' : nice(a.due)]];
   if (c.returned) rows.push(['Came back', nice(c.returned)]); else rows.push(['Payment', rupees(c.amount)]);
   if (a.late) rows.push([`${a.late} ${a.late === 1 ? 'day' : 'days'} late × ₹100`, rupees(a.fine)]);
+  if (a.stage === 'ombudsman') rows.push(['Last day to file with RBI', nice(a.fileBy)]);
   if (c.finePaid) rows.push(['Fine received', nice(c.finePaid)]);
   el('lines').replaceChildren(...rows.map(([k, v]) => make('div', {}, make('dt', { textContent: k }), make('dd', { textContent: v }))));
   el('path').classList.toggle('calm', a.stage === 'wait' || a.stage === 'bank_has_it');
@@ -122,24 +124,46 @@ function draw() {
   const remind = (date, title, className) => link('Remind me on ' + nice(date), calendarLink(date, title, a.next), className);
   const does = {
     wait: () => [remind(addDays(a.due, 1), `Vuelta: is ${rupees(c.amount)} back?`)],
-    complain: () => [link('Email my bank', mailLink(mail)), button('I sent it', () => save({ complained: today }), 'button light')],
-    bank_has_it: () => [remind(addDays(a.askRbiAfter, 1), 'Vuelta: has the bank paid?')],
-    ombudsman: () => [link('File with RBI', OMBUDSMAN)],
-    check_fine: () => [link('Ask bank for the fine', mailLink(mail ?? {})), button('I got the fine', () => save({ finePaid: today }), 'button light')],
+    complain: () => [link('Email my bank', mailLink(mail)), button('I sent it', () => save({ complained: todayIST() }), 'button light')],
+    bank_has_it: () => [remind(addDays(a.askRbiAfter, 1), 'Vuelta: has the bank paid?'), button('Bank refused', () => save({ replied: todayIST() }), 'button light')],
+    ombudsman: () => [link('File with RBI', OMBUDSMAN), ...(a.fileLeft > 7 ? [remind(addDays(a.fileBy, -7), 'Vuelta: one week left to file with RBI', 'button light')] : [])],
+    rbi_late: () => [link('Write to the bank again', mailLink(mail))],
+    check_fine: () => [link('Ask bank for the fine', mailLink(mail ?? {})), button('I sent it', () => save({ complained: todayIST() }), 'button light'), button('I got the fine', () => save({ finePaid: todayIST() }), 'button light')],
     closed: () => [],
   }[a.stage]();
   if (letter) does.push(button('Copy letter', (e) => copy(e.target, letter), 'button light'));
   if (!extra.id) does.push(button('Track this case', () => save(), 'plain'));
   does.push(button(example ? 'Clear example' : extra.id ? 'New case' : 'Clear', clear, 'plain'));
   el('actions').replaceChildren(...does);
-  el('back').hidden = Boolean(c.returned);
-  Object.assign(el('back').elements.returned, { min: c.date, max: today });
+  el('asksBox').hidden = !rbi;
+  const dates = el('dates').elements;
+  for (const f of EXTRA) {
+    if (dates[f] !== document.activeElement) dates[f].value = c[f] ?? '';
+    if (dates[f].type === 'date') Object.assign(dates[f], { min: c.date, max: todayIST() });
+  }
+  for (const [f, needs] of [['complaintNo', 'complained'], ['replied', 'complained'], ['finePaid', 'returned']]) dates[f].parentElement.hidden = !c[needs];
+  el('datesProblem').hidden = true;
 }
 
 form.oninput = () => { fromAi = false; if (example) { example = false; extra = {}; } if (extra.id && !problemWith(read())) save(); else draw(); }; // a half-typed edit never overwrites a saved case
 form.onsubmit = (e) => e.preventDefault();
-el('back').onsubmit = (e) => { e.preventDefault(); const returned = e.target.elements.returned.value; if (returned && !problemWith({ ...read(), returned })) { save({ returned }); e.target.reset(); } };
-form.elements.date.max = today;
+el('dates').onsubmit = (e) => e.preventDefault();
+el('dates').onchange = () => {
+  const now = Object.fromEntries([...new FormData(el('dates'))].map(([k, v]) => [k, v.trim()]));
+  if (!now.complained) now.complaintNo = now.replied = ''; // taking back a step takes back what depends on it
+  if (!now.returned) now.finePaid = '';
+  const problem = problemWith({ ...read(), ...now });
+  if (!problem) return save(now);
+  el('datesProblem').textContent = problem; el('datesProblem').hidden = false;
+};
+// A page left open overnight must count from the new day.
+let day;
+function newDay() {
+  if (day === todayIST()) return;
+  day = form.elements.date.max = todayIST();
+  store(); draw();
+}
+document.addEventListener('visibilitychange', newDay);
 
 /* ----- the live line: what the AI app changes shows here at once ----- */
 let key = null, line;
@@ -183,7 +207,7 @@ function listen() {
     else draw();
   };
 }
-setInterval(() => { if (line?.readyState === 1) line.send('ping'); }, 30000);
+setInterval(() => { newDay(); if (line?.readyState === 1) line.send('ping'); }, 30000);
 
 function disconnect() {
   key = null;
@@ -219,7 +243,8 @@ const links = new Map([...document.querySelectorAll('.top [href^="#"]')].map((a)
 const seen = new IntersectionObserver((list) => { for (const { target, isIntersecting } of list) links.get(target.id).toggleAttribute('data-here', isIntersecting); }, { rootMargin: '-45% 0px -50%' });
 for (const id of links.keys()) seen.observe(el(id));
 
-el('showExample').onclick = () => { example = true; open({ kind: 'upi_person', amount: 800, date: addDays(today, -12) }); };
+el('showExample').onclick = () => { example = true; open({ kind: 'upi_person', amount: 800, date: addDays(todayIST(), -12) }); };
+day = form.elements.date.max = todayIST();
 store();
 start();
 listen();

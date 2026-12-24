@@ -6,8 +6,9 @@ In India, when a payment fails but the money is debited, [RBI rules](https://www
 
 Live: https://vuelta.ai-mcp-server.workers.dev
 
-- Days late, fine and total owed, for UPI, IMPS, ATM and card machine payments
+- Days late, fine and total owed, for UPI, IMPS, ATM, online card and card machine payments
 - A ready email to your bank, a calendar reminder for its 30 days, then the RBI Ombudsman complaint
+- The last day to go to RBI: the [2026 Ombudsman scheme](https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/RBIOS01072026.pdf) allows 90 days after the bank's 30, or after its last message
 - No login. Cases stay in your browser unless you connect an AI app.
 
 ## Tell your AI, see it on the website
@@ -27,8 +28,8 @@ flowchart LR
 |---|---|
 | `add_case` | saves a failed payment and shows it on the website |
 | `my_cases` | lists cases and the total due |
-| `update_case` | "I complained today", "the money came back", "I got the compensation" |
-| `write_letter` | letter to the bank, or to the RBI Ombudsman after 30 days |
+| `update_case` | "I complained today", "the bank refused", "the money came back", "I got the compensation", or undo one of these |
+| `write_letter` | letter to the bank, or to the RBI Ombudsman with the last day to file |
 | `delete_case` | deletes a case |
 
 The private address works like a password. **Disconnect** deletes your cases from the server; untouched boards are deleted after 180 days.

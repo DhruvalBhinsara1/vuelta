@@ -42,6 +42,11 @@ const heard = await until((n) => n.by === 'ai' && n.id === added.id);
 assert.equal((await stranger.ask('my_cases')).cases.length, 0);
 assert.equal((await mine.ask('update_case', { id: added.id, complained_days_ago: 0 })).status.stage, 'bank_has_it');
 assert.match((await mine.ask('write_letter', { id: added.id })).body, /₹1,100 as of today/);
+const refused = await mine.ask('update_case', { id: added.id, bank_replied_days_ago: 0, complaint_number: 'SR42' });
+assert.deepEqual([refused.status.stage, refused.status.fileBy], ['ombudsman', addDays(todayIST(), 120)]);
+const toRbi = await mine.ask('write_letter', { id: added.id });
+assert.match(toRbi.complaint, /number SR42/); assert.equal(toRbi.last_day_to_file, addDays(todayIST(), 120));
+assert.equal((await mine.ask('update_case', { id: added.id, undo: ['bank_replied'] })).status.stage, 'bank_has_it');
 assert.ok((await mine.ask('update_case', { id: added.id, returned_days_ago: 30 })).problem); // before it was paid
 assert.ok((await mine.ask('update_case', { id: 'nope', amount: 5 })).problem);
 const other = await mine.ask('add_case', { kind: 'upi_person', amount: 800, days_ago: 12 }); // "I got the money and the compensation"

@@ -74,8 +74,9 @@ dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align
 details { margin-top: 18px; }
 summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 textarea { width: 100%; margin-top: 8px; padding: 14px; font: 14px/1.5 Figtree, system-ui, sans-serif; color: var(--ink); background: #f4f4f5; border: 0; border-radius: 10px; resize: vertical; }
-#back { display: flex; align-items: end; gap: 14px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-#back label { flex: 1; min-width: 0; }
+#dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; margin-top: 8px; }
+#asks { margin: 6px 0 0; padding-left: 20px; }
+.problem.small { margin: 12px 0 0; font-size: 16px; }
 
 .block { padding-top: 72px; scroll-margin-top: 40px; }
 .block p, .block ol { max-width: 42rem; }
@@ -131,6 +132,7 @@ footer.wrap { margin-top: 88px; padding-bottom: 40px; font-size: 14px; color: va
   .talk li { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 20px 0 !important; }
   .talk code { justify-self: start; }
 }
+@media (max-width: 420px) { #dates { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 360px) { .two { grid-template-columns: minmax(0, 1fr); } .brand { font-size: 25px; gap: 7px; } .brand svg { width: 27px; } }
 @media (max-width: 480px) {
   .slip { padding: 22px 18px 38px; }

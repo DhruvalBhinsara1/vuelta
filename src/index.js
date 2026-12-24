@@ -1,6 +1,6 @@
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import * as z from 'zod';
-import { KINDS, RBI, OMBUDSMAN, addDays, todayIST, problemWith, assess, bankLetter, ombudsmanText, mailLink, calendarLink, caseLink } from '../public/rules.js';
+import { KINDS, RBI, OMBUDSMAN, RBI_ASKS, addDays, todayIST, problemWith, assess, bankLetter, ombudsmanText, mailLink, calendarLink, caseLink } from '../public/rules.js';
 export { Board } from './board.js';
 
 const text = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 1) }], isError: Boolean(value.problem) });
@@ -15,11 +15,14 @@ const details = {
 };
 const letterFor = (c) => {
   const a = assess(c);
-  if (a.stage === 'ombudsman') return { complaint: ombudsmanText(c), file_at: OMBUDSMAN, helpline: '14448' };
+  if (a.stage === 'ombudsman') return { complaint: ombudsmanText(c), file_at: OMBUDSMAN, last_day_to_file: a.fileBy, keep_ready: RBI_ASKS, helpline: '14448' };
   if (!a.late || a.stage === 'closed') return { note: a.next };
   const mail = bankLetter(c);
   return { ...mail, open_email: mailLink(mail), note: "Send it to the grievance email on the bank's own website." };
 };
+
+// Taking back a step also takes back what depends on it.
+const UNDO = { complained: ['complained', 'complaintNo', 'replied'], bank_replied: ['replied'], returned: ['returned', 'finePaid'], compensation: ['finePaid'] };
 
 /* ----- /mcp/<key>: the AI works on this person's cases, and their website follows along ----- */
 function boardServer(board) {
@@ -38,13 +41,15 @@ function boardServer(board) {
   server.registerTool('my_cases', { description: 'All saved failed payments with what is due and the next step.', inputSchema: z.object({}), annotations: { ...quiet, readOnlyHint: true } },
     async () => { const cases = (await board.list()).map(show); return text({ today: todayIST(), total_due: cases.reduce((n, c) => n + c.status.owed, 0), total_recovered: cases.reduce((n, c) => n + c.status.got, 0), cases }); });
   server.registerTool('update_case', {
-    description: 'Change a saved case. Use it when they say they complained to the bank (complained_days_ago, 0 = today) the money came back (returned_days_ago), or the ₹100 a day fine, also called compensation, arrived too (compensation_days_ago). "I got everything" means both. Get the id from my_cases.',
+    description: 'Change a saved case. Use it when they say they complained to the bank (complained_days_ago, 0 = today), got a complaint number, the bank replied but did not settle it (bank_replied_days_ago), the money came back (returned_days_ago), or the ₹100 a day fine, also called compensation, arrived too (compensation_days_ago). "I got everything" means both. If something was saved by mistake, name it in undo. Get the id from my_cases.',
     inputSchema: z.object({ id: line, kind: details.kind.optional(), amount: details.amount.optional(), bank: details.bank, ref: details.ref, date: day.optional(),
-      complained_days_ago: z.number().int().min(0).max(3000).optional(), returned_days_ago: z.number().int().min(0).max(3000).optional(), compensation_days_ago: z.number().int().min(0).max(3000).optional() }),
+      complained_days_ago: z.number().int().min(0).max(3000).optional(), returned_days_ago: z.number().int().min(0).max(3000).optional(), compensation_days_ago: z.number().int().min(0).max(3000).optional(),
+      bank_replied_days_ago: z.number().int().min(0).max(3000).optional(), complaint_number: line.optional(), undo: z.array(z.enum(Object.keys(UNDO))).optional() }),
     annotations: { ...quiet, readOnlyHint: false },
-  }, async ({ complained_days_ago: told, returned_days_ago: back, compensation_days_ago: paid, ...rest }) => saved(await board.save({ ...rest,
+  }, async ({ complained_days_ago: told, returned_days_ago: back, compensation_days_ago: paid, bank_replied_days_ago: said, complaint_number: complaintNo, undo = [], ...rest }) => saved(await board.save({ ...rest,
+    ...Object.fromEntries(undo.flatMap((u) => UNDO[u]).map((f) => [f, ''])), ...(complaintNo && { complaintNo }), ...(said !== undefined && { replied: addDays(todayIST(), -said) }),
     ...(told !== undefined && { complained: addDays(todayIST(), -told) }), ...(back !== undefined && { returned: addDays(todayIST(), -back) }), ...(paid !== undefined && { finePaid: addDays(todayIST(), -paid) }) }, 'ai')));
-  server.registerTool('write_letter', { description: 'The letter for a saved case: to the bank, or to the RBI Ombudsman once 30 days have passed. The user sends it; the website also has an Email button.', inputSchema: z.object({ id: line }), annotations: { ...quiet, readOnlyHint: true } },
+  server.registerTool('write_letter', { description: 'The letter for a saved case: to the bank, or to the RBI Ombudsman once 30 days have passed or the bank refused, with the last day to file. The user sends it; the website also has an Email button.', inputSchema: z.object({ id: line }), annotations: { ...quiet, readOnlyHint: true } },
     async ({ id }) => { const c = (await board.list()).find((x) => x.id === id); return text(c ? letterFor(c) : { problem: 'No case with that id. Look at my_cases.' }); });
   server.registerTool('delete_case', { description: 'Delete a saved case for good. Only when the user asks.', inputSchema: z.object({ id: line }), annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } },
     async ({ id }) => text(await board.remove(id, 'ai')));
@@ -54,7 +59,7 @@ function boardServer(board) {
 /* ----- /mcp: open to everyone, saves nothing ----- */
 function openServer(site) {
   const server = new McpServer({ name: 'vuelta', version: '2.0.0' });
-  const input = z.object({ ...details, date: day.describe('Date of the failed payment, YYYY-MM-DD'), complained: day.optional().describe('Date they complained to the bank, if they did'), returned: day.optional().describe('Date the money came back, if it did') });
+  const input = z.object({ ...details, date: day.describe('Date of the failed payment, YYYY-MM-DD'), complained: day.optional().describe('Date they complained to the bank, if they did'), replied: day.optional().describe('Date of the bank’s last reply, if it did not settle the matter'), complaintNo: line.optional().describe('Complaint number from the bank'), returned: day.optional().describe('Date the money came back, if it did') });
   const add = (name, description, run) => server.registerTool(name, { description, inputSchema: input, annotations: { readOnlyHint: true } }, (c) => {
     const problem = problemWith(c);
     return text(problem ? { problem } : { ...run(c, assess(c)), open_case: caseLink(site, c) });
@@ -65,7 +70,7 @@ function openServer(site) {
     const mail = bankLetter(c);
     return { ...mail, open_email: mailLink(mail), add_reminder: calendarLink(addDays(c.complained ?? todayIST(), 31), 'Vuelta: has the bank paid?', mail.subject), note: "Send it to the grievance email on the bank's own website." };
   });
-  add('write_ombudsman_complaint', 'Write the free complaint to the RBI Ombudsman, once 30 days have passed since complaining to the bank.', (c, a) => (a.stage === 'ombudsman' ? letterFor(c) : { not_yet: a.next }));
+  add('write_ombudsman_complaint', 'Write the free complaint to the RBI Ombudsman, once 30 days have passed since complaining to the bank or the bank refused. Gives the last day to file.', (c, a) => (a.stage === 'ombudsman' ? letterFor(c) : { not_yet: a.next }));
   return server;
 }
 

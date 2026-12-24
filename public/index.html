@@ -56,7 +56,18 @@
       <p class="next" id="next"></p>
       <div class="actions" id="actions"></div>
       <details id="letterBox"><summary>Read the letter</summary><textarea id="letter" readonly rows="14" aria-label="Letter"></textarea></details>
-      <form id="back"><label>Money came back on<input type="date" name="returned"></label><button class="plain">Update</button></form>
+      <details id="asksBox"><summary>What RBI asks for</summary><ul id="asks"></ul></details>
+      <details id="datesBox"><summary>Add or correct dates</summary>
+        <form id="dates" novalidate>
+          <label>Complained to the bank<input type="date" name="complained"></label>
+          <label>Complaint number<input name="complaintNo" maxlength="80" autocomplete="off"></label>
+          <label>Bank replied, not settled<input type="date" name="replied"></label>
+          <label>Payment came back<input type="date" name="returned"></label>
+          <label>Fine received<input type="date" name="finePaid"></label>
+        </form>
+        <p class="problem small" id="datesProblem" role="alert" hidden></p>
+        <p class="hint">Pressed something by mistake? Clear its date.</p>
+      </details>
     </div>
   </section>
 </div></div>
@@ -73,8 +84,8 @@
   <ol class="talk">
     <li><q>₹800 UPI to a friend failed 12 days ago.</q><p>Opens a case and shows what the bank owes you: ₹1,900.</p><code translate="no">add_case</code></li>
     <li><q>How much am I owed in total?</q><p>Adds up every case and tells you the next step for each.</p><code translate="no">my_cases</code></li>
-    <li><q>I complained to the bank today.</q><p>Moves the case forward and counts the bank’s 30 days. Also for “the money came back” and “I got the fine”.</p><code translate="no">update_case</code></li>
-    <li><q>Write the letter to my bank.</q><p>Writes it with your amounts, dates and the RBI rule. After 30 days it writes to the RBI Ombudsman.</p><code translate="no">write_letter</code></li>
+    <li><q>I complained to the bank today.</q><p>Moves the case forward and counts the bank’s 30 days. Also for “the bank refused”, “the money came back” and “I got the fine”.</p><code translate="no">update_case</code></li>
+    <li><q>Write the letter to my bank.</q><p>Writes it with your amounts, dates and the RBI rule. When it is time, it writes to the RBI Ombudsman and tells you the last day to file.</p><code translate="no">write_letter</code></li>
     <li><q>Delete the ATM case.</q><p>Removes it from this page and from the server.</p><code translate="no">delete_case</code></li>
   </ol>
   <p class="hint">It never moves money, never sends a letter by itself, and cannot see your bank account.</p>
@@ -133,6 +144,8 @@
   <h2>The rule</h2>
   <div class="scroll"><table><thead><tr><th>What failed</th><th>Must be returned within</th><th>After that</th></tr></thead><tbody id="table"></tbody></table></div>
   <p>Set by the <a id="rbi" target="_blank" rel="noopener">RBI circular of 20 September 2019</a>. The bank should pay the fine without being asked. Vuelta helps you check that it did.</p>
+  <h3>If the bank does not pay</h3>
+  <p>Complain to the bank first. You can go to the RBI Ombudsman, free, if it is silent for 30 days or its reply does not settle the matter. You then have <b>90 days</b>, counted from the end of those 30 days or from the bank’s last message, whichever is later. After that RBI refuses the complaint. This is the <a id="scheme" target="_blank" rel="noopener">2026 Ombudsman scheme</a>, in force since 1 July 2026.</p>
   <p class="warn"><b>Sent to the wrong person, or cheated?</b> This rule does not cover it. For fraud, call <a href="tel:1930">1930</a> straight away and tell your bank.</p>
 </section>
 </main>

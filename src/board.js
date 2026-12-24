@@ -4,7 +4,7 @@ import { problemWith } from '../public/rules.js';
 // STORAGE. One board per person: it keeps their cases and tells their open website when something changes.
 // The board's name is a long random key made in their browser. Whoever has the key has the board.
 const MAX_CASES = 50, KEEP = 180 * 864e5;
-const FIELDS = ['id', 'kind', 'amount', 'date', 'bank', 'ref', 'complained', 'returned', 'finePaid'];
+const FIELDS = ['id', 'kind', 'amount', 'date', 'bank', 'ref', 'complained', 'complaintNo', 'replied', 'returned', 'finePaid'];
 
 export class Board extends DurableObject {
   constructor(ctx, env) {

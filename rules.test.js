@@ -53,3 +53,29 @@ test('letters carry the numbers and links carry the case', () => {
   assert.equal(caseLink('https://x', base), 'https://x/#kind=upi_person&amount=800&date=2026-12-12');
   assert.match(calendarLink('2026-12-31', 't', 'd'), /20261231%2F20270101/);
 });
+
+test('RBI takes complaints for 90 days after the bank’s 30, or after its last message', () => {
+  const c = { ...base, complained: '2026-12-24' }, at = (change, day) => assess({ ...c, ...change }, day);
+  assert.equal(at({}, '2027-01-24').fileBy, '2027-04-23');
+  assert.deepEqual([at({}, '2027-04-23').stage, at({}, '2027-04-23').fileLeft], ['ombudsman', 0]);
+  assert.match(at({}, '2027-04-23').next, /which is today/);
+  assert.equal(at({}, '2027-04-24').stage, 'rbi_late');
+  assert.deepEqual([at({ replied: '2027-04-01' }, '2027-04-24').stage, at({ replied: '2027-04-01' }, '2027-04-24').fileBy], ['ombudsman', '2027-06-30']);
+  assert.equal(at({ replied: '2026-12-26' }, '2026-12-27').stage, 'ombudsman'); // refused: no need to wait
+  assert.equal(at({ replied: '2026-12-26' }, '2026-12-27').fileBy, '2027-04-23'); // whichever is later
+});
+
+test('a late refund without the fine can also reach RBI', () => {
+  const c = { ...base, returned: '2026-12-20', complained: '2026-12-21', complaintNo: 'SR42' };
+  assert.equal(assess(c, '2026-12-30').stage, 'bank_has_it');
+  assert.deepEqual([assess(c, '2027-01-21').stage, assess(c, '2027-01-21').owed], ['ombudsman', 700]);
+  assert.match(ombudsmanText(c, '2027-01-21'), /number SR42/);
+  assert.doesNotMatch(ombudsmanText(c, '2027-01-21'), /return of ₹800/);
+  assert.equal(assess({ ...c, finePaid: '2027-01-22' }, '2027-01-23').stage, 'closed');
+});
+
+test('a bank reply needs a complaint before it', () => {
+  assert.ok(problemWith({ ...base, replied: '2026-12-20' }, '2026-12-24'));
+  assert.ok(problemWith({ ...base, complained: '2026-12-20', replied: '2026-12-19' }, '2026-12-24'));
+  assert.equal(problemWith({ ...base, complained: '2026-12-20', replied: '2026-12-20' }, '2026-12-24'), null);
+});
