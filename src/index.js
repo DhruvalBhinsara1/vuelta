@@ -95,7 +95,7 @@ export default {
     if (/^\/film(-tall)?\.mp4$/.test(pathname)) return film(request, env);
     if (pathname === '/mcp') return createMcpHandler(() => openServer(origin)).fetch(request);
     const [, door, key] = pathname.match(/^\/(mcp|live)\/([0-9a-f]{32})$/) ?? [];
-    if (!key) return pathname.startsWith('/mcp') || pathname.startsWith('/live') ? new Response('Not found', { status: 404 }) : Response.redirect(origin, 302);
+    if (!key) return pathname.startsWith('/mcp') || pathname.startsWith('/live') ? new Response('Not found', { status: 404 }) : env.ASSETS.fetch(request);
     const { success } = await env.LIMIT.limit({ key: door === 'mcp' ? key : request.headers.get('cf-connecting-ip') ?? 'local' });
     if (!success) return new Response('Too many requests', { status: 429 });
     const board = env.BOARD.get(env.BOARD.idFromName(key));

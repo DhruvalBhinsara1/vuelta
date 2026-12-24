@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
-import { assess, problemWith, bankLetter, ombudsmanText, caseLink, calendarLink, KINDS } from './public/rules.js';
+import { addDays, assess, rupees, problemWith, bankLetter, ombudsmanText, caseLink, calendarLink, KINDS } from './public/rules.js';
 
 const base = { kind: 'upi_person', amount: 800, date: '2026-12-12' };
 
@@ -88,4 +88,15 @@ test('the payment types written into the page match the rules', () => {
     assert.ok(page.includes(`value="${key}"><span>${k.label}</span>`), key);
     assert.ok(page.includes(`<tr><td>${k.label}</td><td>${k.days === 1 ? '1 day' : `${k.days} days`}</td>`), key);
   }
+});
+
+test('the guide pages say what the rules say', () => {
+  const guide = readFileSync('public/upi-refund-rules.html', 'utf8'), letter = readFileSync('public/bank-complaint-letter.html', 'utf8');
+  for (const k of Object.values(KINDS)) assert.ok(guide.includes(`<tr><td>${k.label}</td><td>${k.days === 1 ? '1 day' : `${k.days} days`}</td>`), k.label);
+  for (const n of [3, 7, 15, 30]) {
+    const [person, shop] = ['upi_person', 'upi_shop'].map((kind) => { const { fine } = assess({ kind, amount: 1, date: '2026-11-01' }, addDays('2026-11-01', n)); return fine ? rupees(fine) : 'Not late yet'; });
+    assert.ok(guide.includes(`<tr><td>${n} days</td><td>${person}</td><td>${shop}</td></tr>`), `${n} days`);
+  }
+  assert.ok(letter.includes(bankLetter(base, '2026-12-24').body));
+  for (const [, path] of readFileSync('public/sitemap.xml', 'utf8').matchAll(/workers\.dev\/([^<]+)</g)) assert.ok(readFileSync(`public/${path}.html`, 'utf8').includes(`rel="canonical" href="https://vuelta.ai-mcp-server.workers.dev/${path}"`), path);
 });

@@ -224,3 +224,8 @@ button:disabled { cursor: progress; opacity: .55; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after, ::details-content { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
   #loading i { animation-delay: 300ms !important; } #loading p { animation-delay: 8s !important; } #loading i::after { width: 100%; animation: none; } .ghost i, [aria-busy=true]::before { animation: none !important; } }
+
+/* the guide pages people reach from a search */
+.guide .hero .wrap { padding-block: 64px 72px; } .guide .hero p { max-width: 42rem; margin: 22px 0 0; font-size: 20px; } .guide h1 { max-width: 18ch; }
+.guide li { margin-bottom: 12px; } .guide section h2:not(:first-child) { margin-top: 48px; }
+.letter { max-width: 42rem; margin: 20px 0; padding: 24px 26px; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f5f4; border-radius: 10px; }

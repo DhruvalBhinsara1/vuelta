@@ -3,7 +3,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/film.mp4", "/film-tall.mp4"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/film.mp4", "/film-tall.mp4"] },
   "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }],
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "2001", "simple": { "limit": 60, "period": 60 } }]
