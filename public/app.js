@@ -10,8 +10,6 @@ const STATUS = {
 };
 const STEP = { wait: 0, complain: 1, bank_has_it: 2, ombudsman: 3, rbi_late: 3 };
 
-el('kinds').append(...Object.entries(KINDS).map(([key, k]) => make('label', {}, make('input', { type: 'radio', name: 'kind', value: key }), make('span', { textContent: k.label }))));
-el('table').append(...Object.values(KINDS).map((k) => make('tr', {}, make('td', { textContent: k.label }), make('td', { textContent: k.days === 1 ? '1 day' : `${k.days} days` }), make('td', { textContent: '₹100 a day' }))));
 el('rbi').href = RBI; el('scheme').href = SCHEME;
 el('asks').append(...RBI_ASKS.map((x) => make('li', { textContent: x })));
 
@@ -77,16 +75,23 @@ function progress(a) {
   return make('em', { className: mood }, words + until, bars);
 }
 let rows; // what the list looked like before, to see what is new or changed
+const PAGE = 5;
+let showing = PAGE;
+const ghost = el('list').firstElementChild; // grey stand-in while cases are on their way
 function store() {
   try { localStorage.setItem('cases', JSON.stringify(cases)); } catch {}
-  el('none').hidden = cases.length > 0;
+  const waiting = Boolean(key) && !heard && !cases.length; // connected, but the server has not answered yet
+  el('none').hidden = waiting || cases.length > 0;
+  el('list').setAttribute('aria-busy', waiting);
+  el('more').hidden = cases.length <= showing;
+  el('more').textContent = `Show more (${Math.min(showing, cases.length)} of ${cases.length})`;
   if (rows && el('badge').textContent !== String(cases.length)) move(el('badge'), { transform: 'scale(1.5)' }, 300);
   el('badge').hidden = !cases.length; el('badge').textContent = cases.length;
   el('total').hidden = !cases.length;
   const sum = (what) => cases.reduce((n, c) => n + assess(c)[what], 0);
   el('total').textContent = [sum('owed') || !sum('got') ? `${rupees(sum('owed'))} to get back` : '', sum('got') ? `${rupees(sum('got'))} recovered` : ''].filter(Boolean).join(', ');
   const tops = new Map([...el('list').children].map((li) => [li.dataset.id, li.offsetTop]));
-  el('list').replaceChildren(...cases.map((c) => {
+  el('list').replaceChildren(...waiting ? [ghost] : cases.slice(0, showing).map((c) => {
     const a = assess(c);
     const li = make('li', {},
       make('button', { type: 'button', className: 'case', onclick: () => { example = fromAi = false; open(c); el('slip').scrollIntoView({ block: 'center' }); } },
@@ -98,9 +103,9 @@ function store() {
   }));
   const before = rows;
   rows = new Map(cases.map((c) => [c.id, assess(c).stage]));
-  if (before) for (const li of el('list').children) {
+  if (before && !waiting) for (const li of el('list').children) {
     const { id } = li.dataset, by = tops.get(id) - li.offsetTop;
-    if (!before.has(id)) move(li, { opacity: 0, transform: 'translateY(-10px)' });
+    if (!tops.has(id)) move(li, { opacity: 0, transform: 'translateY(-10px)' });
     else if (by) move(li, { transform: `translateY(${by}px)` }, 280);
     if (before.get(id) !== rows.get(id)) li.querySelectorAll('.on').forEach((u, i) => move(u, { transform: 'scaleX(0)' }, 260, 80 + i * 70));
   }
@@ -213,7 +218,7 @@ function newDay() {
 document.addEventListener('visibilitychange', newDay);
 
 /* ----- the live line: what the AI app changes shows here at once ----- */
-let key = null, line;
+let key = null, line, heard = false;
 try { key = localStorage.getItem('board'); } catch {}
 const unsent = new Map(); // changes made while the line is down
 function tell(id, message) {
@@ -243,6 +248,7 @@ function listen() {
     const news = JSON.parse(data);
     if (news.forgotten) return disconnect();
     cases = news.cases.filter((c) => !problemWith(c));
+    heard = true;
     store();
     const changed = cases.find((c) => c.id === news.id);
     if (news.by === 'ai' && changed) {
@@ -257,7 +263,8 @@ function listen() {
 setInterval(() => { newDay(); if (line?.readyState === 1) line.send('ping'); }, 30000);
 
 function disconnect() {
-  key = null;
+  key = null; heard = false;
+  asking(false);
   try { localStorage.removeItem('board'); } catch {}
   line?.close();
   status();
@@ -271,12 +278,31 @@ el('connect').firstElementChild.onclick = () => {
 const address = () => `${location.origin}/mcp/${key}`;
 el('copyKey').onclick = (e) => copy(e.target, address());
 el('copyClaude').onclick = (e) => copy(e.target, `claude mcp add --scope user --transport http vuelta ${address()}`);
-el('disconnect').onclick = () => { if (line?.readyState === 1) line.send('{"forget":true}'); }; // the reply to this disconnects us, so we know it was deleted
+// The server's reply to "forget" is what disconnects us, so we only say it is deleted when it is.
+let patience;
+function asking(on, words = '') {
+  clearTimeout(patience);
+  el('disconnect').disabled = on; el('disconnect').setAttribute('aria-busy', on);
+  el('disconnectSays').textContent = words;
+}
+el('disconnect').onclick = () => {
+  const failed = () => asking(false, 'Not deleted. We could not reach the server. Check your internet and try again.');
+  if (line?.readyState !== 1) return failed();
+  asking(true, 'Deleting…');
+  line.send('{"forget":true}');
+  patience = setTimeout(failed, 8000);
+};
+el('more').onclick = () => {
+  const first = showing;
+  showing += PAGE;
+  store();
+  el('list').children[first]?.querySelector('button').focus(); // keyboard users carry on where the new ones start
+};
 
 /* ----- start: a case from a link, else an empty form ----- */
 function start() {
   const { id: _, ...c } = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-  if (!c.kind || problemWith(c)) return clear();
+  if (!c.kind || problemWith(c)) return draw(); // keeps anything typed while the page was still loading
   example = false;
   open(c);
   history.replaceState(null, '', location.pathname);
@@ -305,4 +331,6 @@ day = form.elements.date.max = todayIST();
 store();
 start();
 listen();
+for (const b of document.querySelectorAll('#showExample, #connect button')) b.disabled = false;
+el('loading').remove();
 addEventListener('hashchange', () => { if (location.hash.includes('kind=')) start(); });

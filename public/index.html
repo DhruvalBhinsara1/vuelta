@@ -6,8 +6,21 @@
 <meta name="description" content="Money debited but payment failed? Work out what your bank owes under the RBI ₹100 a day rule, email the bank, and take it to the RBI Ombudsman. Free, no login.">
 <meta name="theme-color" content="#FFC400">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap">
+<link rel="canonical" href="https://vuelta.ai-mcp-server.workers.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vuelta.ai-mcp-server.workers.dev/">
+<meta property="og:title" content="Payment failed? Get it back, with the fine.">
+<meta property="og:description" content="Works out what your bank owes you under the RBI ₹100 a day rule, and writes the letter.">
+<meta property="og:image" content="https://vuelta.ai-mcp-server.workers.dev/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css">
+<link rel="modulepreload" href="/rules.js">
+<script type="module" src="/app.js"></script>
+
+<a class="skip" href="#form">Skip to the form</a>
+<!-- Gone as soon as app.js is ready. If that never happens, the message in it appears by itself (style.css). -->
+<div id="loading"><i></i><p>Still loading. Check your internet, then <a href="/">try again</a>.</p></div>
+<noscript><p class="warn">Vuelta needs JavaScript to work out your bill. Please turn it on. The rule itself is further down this page.</p></noscript>
 
 <header class="top"><div class="wrap">
   <a class="brand" href="/"><svg viewBox="4 10 54 48" width="34" height="30" aria-hidden="true"><path d="M21 15 9 27l12 12M11 27h27a13 13 0 0 1 0 26H22" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/></svg>Vuelta</a>
@@ -27,7 +40,14 @@
     <h1>Payment failed? Get it back, with the fine.</h1>
     <p class="sub">When a failed payment is returned late, RBI rules say the bank owes you ₹100 for every late day.</p>
     <form id="form" novalidate>
-      <fieldset><legend>How did you pay?</legend><div class="chips" id="kinds"></div></fieldset>
+      <fieldset><legend>How did you pay?</legend><div class="chips" id="kinds">
+        <label><input type="radio" name="kind" value="upi_person"><span>UPI to a person</span></label>
+        <label><input type="radio" name="kind" value="upi_shop"><span>UPI to a shop</span></label>
+        <label><input type="radio" name="kind" value="card_online"><span>Card online</span></label>
+        <label><input type="radio" name="kind" value="imps"><span>IMPS transfer</span></label>
+        <label><input type="radio" name="kind" value="atm"><span>ATM gave no cash</span></label>
+        <label><input type="radio" name="kind" value="card_shop"><span>Card machine at a shop</span></label>
+      </div></fieldset>
       <div class="two">
         <label>Amount debited (₹)<input name="amount" type="number" inputmode="decimal" min="1" step="any" required></label>
         <label>Date of payment<input name="date" type="date" required></label>
@@ -44,7 +64,7 @@
       <ol class="todo" id="todo"><li>Pick how you paid</li><li>Enter the amount</li><li>Enter the date</li></ol>
       <p>Your bill appears here, with a letter to send to the bank.</p>
       <p id="mine" hidden><a href="#cases"></a></p>
-      <p><button type="button" class="plain" id="showExample">See an example</button> <a class="plain" href="#ai">Or tell your AI</a></p>
+      <p><button type="button" class="plain" id="showExample" disabled>See an example</button> <a class="plain" href="#ai">Or tell your AI</a></p>
     </div>
     <p class="problem" id="problem" hidden></p>
     <div id="sum" hidden>
@@ -74,13 +94,21 @@
 
 <section class="wrap block" id="cases">
   <div class="head"><h2>My cases</h2><p id="total" hidden></p></div>
-  <ul id="list"></ul>
-  <p class="hint" id="none">No saved cases. Fill in your payment and press “Track this case”, or tell your AI app.</p>
+  <ul id="list"><li class="ghost" aria-hidden="true"><i></i><i></i><i></i></li></ul>
+  <button type="button" class="button light" id="more" hidden></button>
+  <p class="hint" id="none" hidden>No saved cases. Fill in your payment and press “Track this case”, or tell your AI app.</p>
 </section>
 
 <section class="wrap block" id="rule">
   <h2>The rule</h2>
-  <div class="scroll"><table><thead><tr><th>What failed</th><th>Must be returned within</th><th>After that</th></tr></thead><tbody id="table"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>What failed</th><th>Must be returned within</th><th>After that</th></tr></thead><tbody>
+    <tr><td>UPI to a person</td><td>1 day</td><td>₹100 a day</td></tr>
+    <tr><td>UPI to a shop</td><td>5 days</td><td>₹100 a day</td></tr>
+    <tr><td>Card online</td><td>5 days</td><td>₹100 a day</td></tr>
+    <tr><td>IMPS transfer</td><td>1 day</td><td>₹100 a day</td></tr>
+    <tr><td>ATM gave no cash</td><td>5 days</td><td>₹100 a day</td></tr>
+    <tr><td>Card machine at a shop</td><td>5 days</td><td>₹100 a day</td></tr>
+  </tbody></table></div>
   <p>Set by the <a id="rbi" target="_blank" rel="noopener">RBI circular of 20 September 2019</a>. The bank should pay the fine without being asked. Vuelta helps you check that it did.</p>
   <h3>If the bank does not pay</h3>
   <p>Complain to the bank first. You can go to the RBI Ombudsman, free, if it is silent for 30 days or its reply does not settle the matter. You then have <b>90 days</b>, counted from the end of those 30 days or from the bank’s last message, whichever is later. After that RBI refuses the complaint. This is the <a id="scheme" target="_blank" rel="noopener">2026 Ombudsman scheme</a>, in force since 1 July 2026.</p>
@@ -103,7 +131,7 @@
 <section class="wrap block" id="ai">
   <h2>Tell your AI, see it here</h2>
   <p>Works with ChatGPT, Claude, Gemini and any app that supports MCP. Say <q>₹800 UPI to a friend failed 12 days ago and never came back</q>. The case appears on this page with what you are owed.</p>
-  <div id="connect"><button type="button" class="button">Connect my AI app</button></div>
+  <div id="connect"><button type="button" class="button" disabled>Connect my AI app</button></div>
   <div id="connected" hidden>
     <p><button type="button" class="button" id="copyKey">Copy my private address</button></p>
     <p>The same address works in all of them. Where will you use it?</p>
@@ -145,7 +173,7 @@
     </div>
     <p>Keep this page open and watch it fill in.</p>
     <p class="warn"><b>The address works like a password.</b> Anyone who has it can see and change your cases. Do not share it or show it on a screen.</p>
-    <p><button type="button" class="plain" id="disconnect">Disconnect and delete from the server</button></p>
+    <p><button type="button" class="plain" id="disconnect">Disconnect and delete from the server</button> <span id="disconnectSays" role="status"></span></p>
   </div>
 </section>
 </main>
@@ -173,7 +201,12 @@
     <h2 id="dataTitle">Your data</h2>
     <p>Cases stay in this browser. Only if you connect an AI app are they also kept on our server, until you disconnect or leave them untouched for 180 days. No ads, no analytics.</p>
   </section>
+  <button type="button" class="qr" popovertarget="qr"><img src="/qr.svg" width="140" height="140" loading="lazy" decoding="async" alt="">Show QR code big</button>
   <p class="small">Vuelta is an independent helper, not a bank, RBI or a legal service. The bank and RBI decide each case.</p>
 </div></footer>
-<script type="module" src="/app.js"></script>
+<div id="qr" popover aria-label="QR code for this website">
+  <img src="/qr.svg" width="600" height="600" loading="lazy" decoding="async" alt="QR code that opens vuelta.ai-mcp-server.workers.dev">
+  <p>Scan to open Vuelta</p>
+  <button type="button" class="button" popovertarget="qr" popovertargetaction="hide" autofocus>Close</button>
+</div>
 </html>

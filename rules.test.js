@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 import { assess, problemWith, bankLetter, ombudsmanText, caseLink, calendarLink, KINDS } from './public/rules.js';
 
@@ -78,4 +79,13 @@ test('a bank reply needs a complaint before it', () => {
   assert.ok(problemWith({ ...base, replied: '2026-12-20' }, '2026-12-24'));
   assert.ok(problemWith({ ...base, complained: '2026-12-20', replied: '2026-12-19' }, '2026-12-24'));
   assert.equal(problemWith({ ...base, complained: '2026-12-20', replied: '2026-12-20' }, '2026-12-24'), null);
+});
+
+test('the payment types written into the page match the rules', () => {
+  const page = readFileSync('public/index.html', 'utf8');
+  assert.equal(page.match(/name="kind"/g).length, Object.keys(KINDS).length);
+  for (const [key, k] of Object.entries(KINDS)) {
+    assert.ok(page.includes(`value="${key}"><span>${k.label}</span>`), key);
+    assert.ok(page.includes(`<tr><td>${k.label}</td><td>${k.days === 1 ? '1 day' : `${k.days} days`}</td>`), key);
+  }
 });
