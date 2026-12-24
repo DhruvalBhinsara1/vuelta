@@ -3,7 +3,11 @@ import { KINDS, RBI, OMBUDSMAN, addDays, todayIST, rupees, nice, problemWith, as
 const el = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const today = todayIST();
-const STATUS = { wait: 'Within time', complain: 'Tell the bank', bank_has_it: 'Waiting for bank', ombudsman: 'Go to RBI', check_fine: 'Check the fine', closed: 'Closed' };
+// Words, colour and how many of the 4 steps are behind us.
+const STATUS = {
+  wait: ['Bank still has time', 'waiting', 1], complain: ['Write to your bank', 'act', 2], bank_has_it: ['Waiting for bank’s reply', 'waiting', 3],
+  ombudsman: ['Complain to RBI', 'act', 4], check_fine: ['Money back, fine pending', 'back', 4], closed: ['Done', 'back', 4],
+};
 const STEP = { wait: 0, complain: 1, bank_has_it: 2, ombudsman: 3 };
 
 el('kinds').append(...Object.entries(KINDS).map(([key, k]) => make('label', {}, make('input', { type: 'radio', name: 'kind', value: key }), make('span', { textContent: k.label }))));
@@ -33,6 +37,13 @@ function save(change = {}) {
   store();
   draw();
 }
+function progress(a) {
+  const [words, mood, steps] = STATUS[a.stage];
+  const until = a.stage === 'bank_has_it' ? ` by ${nice(a.askRbiAfter)}` : a.stage === 'wait' ? `, until ${nice(a.due)}` : '';
+  const bars = make('i', {}, ...[1, 2, 3, 4].map((n) => make('u', { className: n <= steps ? 'on' : '' })));
+  bars.setAttribute('aria-hidden', 'true');
+  return make('em', { className: mood }, words + until, bars);
+}
 function store() {
   try { localStorage.setItem('cases', JSON.stringify(cases)); } catch {}
   el('none').hidden = cases.length > 0;
@@ -43,7 +54,7 @@ function store() {
     return make('li', {},
       make('button', { type: 'button', className: 'case', onclick: () => { example = fromAi = false; open(c); el('slip').scrollIntoView({ block: 'center' }); } },
         make('b', { textContent: rupees(c.amount) }), make('span', { textContent: `${KINDS[c.kind].label}, ${nice(c.date)}` }),
-        make('em', { textContent: STATUS[a.stage] }), make('strong', { textContent: a.owed ? rupees(a.owed) : 'Nothing due' })),
+        progress(a), make('strong', { textContent: a.owed ? rupees(a.owed) : 'Nothing' }, make('small', { textContent: c.returned && a.owed ? 'fine due' : 'due' }))),
       make('button', { type: 'button', className: 'plain', textContent: 'Delete', ariaLabel: `Delete the ${rupees(c.amount)} case`, onclick: () => { cases = cases.filter((x) => x.id !== c.id); if (extra.id === c.id) extra.id = undefined; tell(c.id, { remove: c.id }); store(); draw(); } }));
   }));
 }
@@ -125,10 +136,12 @@ function tell(id, message) {
 }
 function flush() { for (const m of unsent.values()) line.send(JSON.stringify(m)); unsent.clear(); }
 
+let late;
 function status(on = false) {
-  el('live').hidden = !key;
-  el('live').textContent = on ? 'Live' : 'Connecting';
-  el('live').classList.toggle('on', on);
+  clearTimeout(late);
+  el('down').dataset.up = on;
+  if (on || !key) el('down').hidden = true;
+  else late = setTimeout(() => { el('down').hidden = false; }, 4000);
   el('connect').hidden = Boolean(key); el('connected').hidden = !key;
   el('privacy').textContent = key ? 'Your cases are kept on our server so your AI app can update them.' : 'What you type here is not sent to us.';
 }
