@@ -125,7 +125,7 @@ td:last-child { white-space: nowrap; }
 .foot p { margin: 0; }
 .maker p { margin: 16px 0 12px; }
 .maker ul { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; padding: 0; list-style: none; font-size: 16px; }
-.foot li a, .help a { display: inline-block; padding: 9px 0; font-weight: 600; text-underline-offset: 3px; }
+.foot li a, .help a { display: inline-block; padding: 10px 0; font-weight: 600; text-underline-offset: 3px; }
 .help { margin: 0; border-top: 2px dashed var(--ink); }
 .help div { align-items: center; padding: 2px 0; border-color: #1113; }
 .foot .small { grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid #1113; font-size: 14px; }
