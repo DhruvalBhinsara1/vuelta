@@ -89,10 +89,14 @@ async function film(request, env) {
   return new Response(file.slice(start, end + 1), { status: 206, headers });
 }
 
+// Proves to Google Search Console that this site is ours. Not a file in public/, because those redirect from .html.
+const GOOGLE = 'google2c4ac6cba6c86c4e.html';
+
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url);
     if (/^\/film(-tall)?\.mp4$/.test(pathname)) return film(request, env);
+    if (pathname === '/' + GOOGLE) return new Response('google-site-verification: ' + GOOGLE, { headers: { 'content-type': 'text/html' } });
     if (pathname === '/mcp') return createMcpHandler(() => openServer(origin)).fetch(request);
     const [, door, key] = pathname.match(/^\/(mcp|live)\/([0-9a-f]{32})$/) ?? [];
     if (!key) return pathname.startsWith('/mcp') || pathname.startsWith('/live') ? new Response('Not found', { status: 404 }) : env.ASSETS.fetch(origin + '/404').then((page) => new Response(page.body, { status: 404, headers: page.headers }));

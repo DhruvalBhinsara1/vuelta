@@ -66,6 +66,8 @@ site.send(JSON.stringify({ forget: true }));
 await until((n) => n.forgotten);
 assert.equal((await mine.ask('my_cases')).cases.length, 0);
 site.close(); await mine.ai.close(); await stranger.ai.close();
+const google = await fetch(new URL('/google2c4ac6cba6c86c4e.html', url), { redirect: 'manual' });
+assert.deepEqual([google.status, await google.text()], [200, 'google-site-verification: google2c4ac6cba6c86c4e.html']);
 assert.equal((await fetch(new URL('/no-such-page', url))).status, 404);
 for (const bad of ['/mcp/short', '/live/' + 'z'.repeat(32), '/mcp/']) assert.equal((await fetch(new URL(bad, url), { method: 'POST' })).status, 404, bad);
 console.log(`OK: ₹${found.owed}; the website heard the AI after ${Math.round(heard.at - asked)} ms`);
